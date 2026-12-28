@@ -62,9 +62,10 @@ Henil picked the first and moved the screens to Vercel (decision 9).
 3. A raise can start in the future. It counts from its start date.
 4. A correction points to the entry it fixes and gives a new amount, a new date or both. An entry
    can be corrected once. To fix a correction, correct the correction.
-5. A corrected date must stay between the entries before and after it.
+5. A corrected date must stay between the entries before and after it, and cannot move past the leaving date.
 6. **Cancelling a raise** is a correction that sets the amount back to the salary before it.
-   The app has a button for this **(Claude)**.
+   The app has a button for this **(Claude)**. If the next raise was cancelled, that one must be
+   corrected first. Otherwise it would come back without HR noticing **(Claude)**.
 7. A raise only counts as a raise while it is higher than the salary before it. So a cancelled
    raise does not restart the no-raise count. If a correction leaves a later raise lower than the
    salary before it, the app allows it and shows a warning, because the correction may be right.
