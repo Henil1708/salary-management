@@ -1,19 +1,17 @@
-import Database from 'better-sqlite3'
 import { expect, test } from 'vitest'
-import { buildApp } from '../src/app.ts'
+import { openDb } from '../src/store/db.ts'
+import { testApp } from './app.ts'
 
 test('health says ok when the database answers', async () => {
-  const app = buildApp({ db: new Database(':memory:') })
-
-  const response = await app.inject('/api/health')
+  const response = await testApp().inject('/api/health')
 
   expect(response.statusCode).toBe(200)
   expect(response.json()).toEqual({ status: 'ok' })
 })
 
 test('health says unavailable when the database is closed', async () => {
-  const db = new Database(':memory:')
-  const app = buildApp({ db })
+  const db = openDb(':memory:')
+  const app = testApp(db)
   db.close()
 
   const response = await app.inject('/api/health')

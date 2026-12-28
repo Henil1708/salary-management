@@ -1,0 +1,128 @@
+import type { FastifyInstance } from 'fastify'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { login, PASSWORD, testApp } from './app.ts'
+
+const HOUR = 60 * 60 * 1000
+
+let app: FastifyInstance
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-06-15T10:00:00Z') })
+  app = testApp()
+  app.get('/api/private', () => ({ secret: true }))
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+const open = (session?: string) =>
+  app.inject({ url: '/api/private', cookies: session ? { session } : {} })
+
+async function newSession(): Promise<string> {
+  const cookie = (await login(app)).cookies[0]
+  if (!cookie) throw new Error('No cookie was set')
+  return cookie.value
+}
+
+describe('login', () => {
+  test('opens a session of 8 hours in a cookie that scripts and other sites cannot use', async () => {
+    const response = await login(app)
+
+    expect(response.statusCode).toBe(204)
+    expect(response.cookies).toMatchObject([
+      {
+        name: 'session',
+        path: '/',
+        maxAge: 8 * 60 * 60,
+        httpOnly: true,
+        secure: true,
+        sameSite: 'Strict',
+      },
+    ])
+    expect((await open(response.cookies[0]?.value)).json()).toEqual({ secret: true })
+  })
+
+  test('refuses a wrong password without a cookie', async () => {
+    const response = await login(app, 'wrong')
+
+    expect(response.statusCode).toBe(401)
+    expect(response.json()).toEqual({ error: 'The password is not correct.' })
+    expect(response.cookies).toEqual([])
+  })
+
+  test.each([undefined, {}, { password: 5 }, { password: 'x'.repeat(1000) }])(
+    'refuses the input %o',
+    async (payload) => {
+      const response = await app.inject({ method: 'POST', url: '/api/login', payload })
+
+      expect(response.statusCode).toBe(400)
+    },
+  )
+})
+
+describe('too many wrong passwords', () => {
+  test('the 11th try in a minute is refused, even with the right password', async () => {
+    for (let i = 0; i < 10; i++) expect((await login(app, 'wrong')).statusCode).toBe(401)
+
+    expect((await login(app)).statusCode).toBe(429)
+
+    vi.advanceTimersByTime(60_000)
+    expect((await login(app)).statusCode).toBe(204)
+  })
+
+  test('sending them all at once does not help', async () => {
+    const tries = await Promise.all(Array.from({ length: 15 }, () => login(app, 'wrong')))
+
+    expect(tries.filter((r) => r.statusCode === 401)).toHaveLength(10)
+    expect(tries.filter((r) => r.statusCode === 429)).toHaveLength(5)
+  })
+
+  test('right passwords are not counted', async () => {
+    for (let i = 0; i < 12; i++) expect((await login(app)).statusCode).toBe(204)
+  })
+})
+
+describe('session', () => {
+  test('every other route needs one', async () => {
+    const response = await open()
+
+    expect(response.statusCode).toBe(401)
+    expect(response.json()).toEqual({ error: 'Please log in.' })
+  })
+
+  test('a changed cookie is refused', async () => {
+    const [, signature] = (await newSession()).split('.')
+    const later = Date.now() + 1000 * HOUR
+
+    expect((await open(`${later}.${signature}`)).statusCode).toBe(401)
+    expect((await open(String(later))).statusCode).toBe(401)
+  })
+
+  test('ends after 8 hours', async () => {
+    const session = await newSession()
+
+    vi.advanceTimersByTime(8 * HOUR - 1)
+    expect((await open(session)).statusCode).toBe(200)
+    vi.advanceTimersByTime(1)
+    expect((await open(session)).statusCode).toBe(401)
+  })
+
+  test('logout removes the cookie', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/logout',
+      cookies: { session: await newSession() },
+    })
+
+    expect(response.statusCode).toBe(204)
+    expect(response.cookies).toMatchObject([{ name: 'session', value: '' }])
+  })
+})
+
+test('the password is never part of the hash text', async () => {
+  const { hashPassword } = await import('../src/password.ts')
+
+  const [first, second] = [await hashPassword(PASSWORD), await hashPassword(PASSWORD)]
+
+  expect(first).not.toContain(PASSWORD)
+  expect(first).not.toBe(second)
+})

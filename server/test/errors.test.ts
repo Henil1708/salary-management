@@ -1,13 +1,12 @@
-import Database from 'better-sqlite3'
 import { expect, test } from 'vitest'
-import { buildApp } from '../src/app.ts'
+import { testApp } from './app.ts'
 
 function appWithRoutes() {
-  const app = buildApp({ db: new Database(':memory:') })
-  app.get('/broken', () => {
+  const app = testApp()
+  app.get('/broken', { config: { public: true } }, () => {
     throw new Error('SQLITE_ERROR: secret table name')
   })
-  app.post('/echo', (request) => request.body)
+  app.post('/echo', { config: { public: true } }, (request) => request.body)
   return app
 }
 
