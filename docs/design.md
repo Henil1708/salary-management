@@ -18,31 +18,31 @@ Points marked **(Claude)** are smaller choices made by Claude for Henil to check
 
 Inside the server, each layer only knows the one below it:
 
-| Layer | Job |
-|---|---|
-| `routes` | Check the input, call the layer below, send the answer |
-| `store` | All SQL lives here |
-| `rules` | Pay rules as plain functions. No database, no clock, no network. Today's date is passed in |
+| Layer    | Job                                                                                        |
+| -------- | ------------------------------------------------------------------------------------------ |
+| `routes` | Check the input, call the layer below, send the answer                                     |
+| `store`  | All SQL lives here                                                                         |
+| `rules`  | Pay rules as plain functions. No database, no clock, no network. Today's date is passed in |
 
 ## Approaches
 
-| Approach | Gives | Costs | |
-|---|---|---|---|
-| Fastify and React | Clear line between backend and screens | We connect the two ourselves | Chosen |
-| Next.js | Much is ready-made | Backend and screen code mix more easily | |
-| NestJS and React | Strict structure for big teams | Many extra files for a small app | |
+| Approach          | Gives                                  | Costs                                   |        |
+| ----------------- | -------------------------------------- | --------------------------------------- | ------ |
+| Fastify and React | Clear line between backend and screens | We connect the two ourselves            | Chosen |
+| Next.js           | Much is ready-made                     | Backend and screen code mix more easily |        |
+| NestJS and React  | Strict structure for big teams         | Many extra files for a small app        |        |
 
 Henil picked the first and moved the screens to Vercel (decision 9).
 
 ## Data
 
-| Table | Columns |
-|---|---|
-| `countries` | `code`, `name`, `currency` |
-| `exchange_rates` | `currency`, `per_usd`, `as_of` |
-| `employees` | `id`, `name`, `country_code`, `department`, `role`, `level`, `left_on` (empty while employed) |
+| Table            | Columns                                                                                                                                         |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `countries`      | `code`, `name`, `currency`                                                                                                                      |
+| `exchange_rates` | `currency`, `per_usd`, `as_of`                                                                                                                  |
+| `employees`      | `id`, `name`, `country_code`, `department`, `role`, `level`, `left_on` (empty while employed)                                                   |
 | `salary_entries` | `id`, `employee_id`, `kind` (`start`, `raise`, `correction`), `amount_minor`, `currency`, `effective_on`, `reason`, `corrects_id`, `created_at` |
-| `settings` | One row: `fair_pay_limit_percent` (20), `no_raise_months` (18), `totals_currency` (`USD`) |
+| `settings`       | One row: `fair_pay_limit_percent` (20), `no_raise_months` (18), `totals_currency` (`USD`)                                                       |
 
 - Money is a whole number in the smallest unit of its currency. Rounding happens once, when a total is shown.
 - Database triggers refuse any update or delete on `salary_entries`.
@@ -101,18 +101,18 @@ All three only count people employed today: joined, and not past their leaving d
 
 Every route except login and health needs a login. Errors have one shape: `{ "error": "message" }`.
 
-| Route | Job |
-|---|---|
-| `POST /api/login`, `POST /api/logout` | Start and end a session |
-| `GET /api/health` | Is the server and database up? |
-| `GET /api/employees` | Search by name, filters, show people who left, 50 per page |
-| `POST /api/employees` | Add an employee with a starting salary |
-| `GET /api/employees/:id` | Details and full salary history |
-| `PATCH /api/employees/:id` | Edit details or set the leaving date |
-| `POST /api/employees/:id/raises` | Record a raise |
-| `POST /api/salary-entries/:id/correction` | Correct an entry's amount or date, or cancel a raise |
-| `GET /api/insights/fair-pay`, `/cost`, `/no-raise` | The three answers |
-| `GET /api/settings`, `PATCH /api/settings` | Limits and totals currency |
+| Route                                              | Job                                                        |
+| -------------------------------------------------- | ---------------------------------------------------------- |
+| `POST /api/login`, `POST /api/logout`              | Start and end a session                                    |
+| `GET /api/health`                                  | Is the server and database up?                             |
+| `GET /api/employees`                               | Search by name, filters, show people who left, 50 per page |
+| `POST /api/employees`                              | Add an employee with a starting salary                     |
+| `GET /api/employees/:id`                           | Details and full salary history                            |
+| `PATCH /api/employees/:id`                         | Edit details or set the leaving date                       |
+| `POST /api/employees/:id/raises`                   | Record a raise                                             |
+| `POST /api/salary-entries/:id/correction`          | Correct an entry's amount or date, or cancel a raise       |
+| `GET /api/insights/fair-pay`, `/cost`, `/no-raise` | The three answers                                          |
+| `GET /api/settings`, `PATCH /api/settings`         | Limits and totals currency                                 |
 
 ## Screens
 
@@ -135,11 +135,11 @@ Every route except login and health needs a login. Errors have one shape: `{ "er
 
 ## Tests
 
-| Kind | Covers |
-|---|---|
-| Rules (Vitest, no database) | Groups of 4 and 5, a gap of exactly the limit, corrections, future raises, people who left, currency totals |
-| API (Vitest, SQLite in memory) | Login, bad input, the no-edit rule, each route's main case |
-| Browser (Playwright) | Log in, find an employee, record a raise, see it in the history |
+| Kind                           | Covers                                                                                                      |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Rules (Vitest, no database)    | Groups of 4 and 5, a gap of exactly the limit, corrections, future raises, people who left, currency totals |
+| API (Vitest, SQLite in memory) | Login, bad input, the no-edit rule, each route's main case                                                  |
+| Browser (Playwright)           | Log in, find an employee, record a raise, see it in the history                                             |
 
 The tests use a fixed date, so they give the same result on any day.
 GitHub Actions runs lint, type check and all tests on every pull request.
