@@ -240,7 +240,7 @@ server is off.
 
 **Cost we accept.** Two deployments, and one extra step for every request.
 
-**What would change this.** The extra step making the app miss the 200 ms goal.
+**What would change this.** The extra step making answers take over 1 second through the public address.
 
 ## 10. What happens when a person leaves
 
@@ -266,3 +266,30 @@ employee list has a filter to show or hide people who left.
 | Do nothing | The total cost is wrong |
 
 **What would change this.** A legal duty to erase a former employee's data.
+
+## 11. Which currency the totals use
+
+- **Date:** 2026-12-28
+- **Proposed by:** Claude offered US dollars, Indian rupees, or a currency HR can switch, and recommended US dollars
+- **Decided by:** Henil, who went against the recommendation and chose a currency HR can switch
+- **Status:** accepted
+
+**Context.** Salaries are in local currencies. Totals need one currency, and the brief
+does not say where ACME is based.
+
+**Decision.** HR can show totals in US dollars, euros or Indian rupees. The choice is saved
+and starts as US dollars. Exchange rates stay fixed.
+
+**Why.** Henil did not give a reason. The option was offered as the flexible one.
+
+**Not chosen**
+
+| Option | Reason given in the proposal |
+|---|---|
+| US dollars only | Simplest, but ACME may not be a US company |
+| Indian rupees only | The brief does not say ACME is Indian |
+
+**Cost we accept.** More work and more tests. HR could also compare two reports in
+different currencies by mistake, so every total shows its currency code and the rate date.
+
+**What would change this.** ACME naming one official reporting currency.
