@@ -7,8 +7,11 @@ import { Shell } from './components/Shell.tsx'
 import { AddEmployee } from './pages/AddEmployee.tsx'
 import { EmployeePage } from './pages/Employee.tsx'
 import { Employees } from './pages/Employees.tsx'
+import { FairPay } from './pages/FairPay.tsx'
 import { Login, type LoginState } from './pages/Login.tsx'
+import { NoRaise } from './pages/NoRaise.tsx'
 import { Overview } from './pages/Overview.tsx'
+import { TotalCost } from './pages/TotalCost.tsx'
 import { theme } from './theme.ts'
 
 // Without this, tests would wait for every window to fade in and out.
@@ -26,6 +29,9 @@ export function App() {
             <Route path="employees" element={<Employees />} />
             <Route path="employees/new" element={<AddEmployee />} />
             <Route path="employees/:id" element={<EmployeePage />} />
+            <Route path="fair-pay" element={<FairPay />} />
+            <Route path="cost" element={<TotalCost />} />
+            <Route path="no-raise" element={<NoRaise />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

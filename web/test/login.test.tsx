@@ -72,11 +72,12 @@ test('logging out goes back to login and forgets the data', async () => {
 })
 
 test('a failed logout says why and stays on the page', async () => {
-  openApp('/', { 'GET /api/lists': { body: LISTS }, 'POST /api/logout': new TypeError('off') })
+  const failed = { status: 500, body: { error: 'Could not log out.' } }
+  openApp('/', { 'GET /api/lists': { body: LISTS }, 'POST /api/logout': failed })
 
   await userEvent.click(await screen.findByRole('button', { name: 'Log out' }))
 
-  expect(await screen.findByText(/server is not available/)).toBeTruthy()
+  expect(await screen.findByText('Could not log out.')).toBeTruthy()
   expect(screen.getByRole('navigation')).toBeTruthy()
 })
 

@@ -4,6 +4,22 @@ import { api, type Employee } from './api.ts'
 export const useLists = () =>
   useQuery({ queryKey: ['lists'], queryFn: api.lists, staleTime: Infinity })
 
+export const useFairPay = () =>
+  useQuery({ queryKey: ['insights', 'fair-pay'], queryFn: api.fairPay })
+
+export const useCost = () => useQuery({ queryKey: ['insights', 'cost'], queryFn: api.cost })
+
+export const useNoRaise = () =>
+  useQuery({ queryKey: ['insights', 'no-raise'], queryFn: api.noRaise })
+
+export function useSaveSettings() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: api.changeSettings,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['insights'] }),
+  })
+}
+
 /** Saves a change to one employee, and refreshes every page that could show it. */
 export function useSaveEmployee<Input>(
   save: (input: Input) => Promise<Employee>,

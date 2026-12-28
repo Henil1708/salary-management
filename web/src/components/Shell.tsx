@@ -41,6 +41,9 @@ export function Shell() {
             Overview
           </NavLink>
           <NavLink to="/employees">Employees</NavLink>
+          <NavLink to="/fair-pay">Fair pay</NavLink>
+          <NavLink to="/cost">Total cost</NavLink>
+          <NavLink to="/no-raise">No raise</NavLink>
         </nav>
         <Button
           variant="outline"
