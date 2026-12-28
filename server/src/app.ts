@@ -3,6 +3,7 @@ import Fastify, { type FastifyError, type FastifyInstance } from 'fastify'
 import { ZodError } from 'zod'
 import { type AuthOptions, addAuth } from './routes/auth.ts'
 import { addEmployeeRoutes } from './routes/employees.ts'
+import { addInsightRoutes } from './routes/insights.ts'
 
 type AppOptions = AuthOptions & { db: Database; logger?: boolean }
 
@@ -25,6 +26,7 @@ export function buildApp({ db, logger = false, ...auth }: AppOptions): FastifyIn
 
   addAuth(app, auth)
   addEmployeeRoutes(app, db)
+  addInsightRoutes(app, db)
 
   app.get('/api/health', { config: { public: true } }, (request, reply) => {
     try {

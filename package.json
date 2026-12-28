@@ -16,7 +16,8 @@
     "test": "npm test --workspaces",
     "dev:server": "npm run dev -w server",
     "seed": "npm run seed -w server --",
-    "hash-password": "npm run -s hash-password -w server"
+    "hash-password": "npm run -s hash-password -w server",
+    "speed": "npm run -s speed -w server"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",

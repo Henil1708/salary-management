@@ -1,4 +1,5 @@
 import type { Database } from 'better-sqlite3'
+import type { Rate } from '../rules/total-cost.ts'
 
 export type Settings = {
   fairPayLimitPercent: number
@@ -23,4 +24,10 @@ export function updateSettings(db: Database, changes: Partial<Settings>): void {
     `UPDATE settings SET fair_pay_limit_percent = @fairPayLimitPercent,
        no_raise_months = @noRaiseMonths, totals_currency = @totalsCurrency`,
   ).run({ ...getSettings(db), ...changes })
+}
+
+export function getRates(db: Database): Rate[] {
+  return db
+    .prepare<[], Rate>('SELECT currency, per_usd AS perUsd, as_of AS asOf FROM exchange_rates')
+    .all()
 }

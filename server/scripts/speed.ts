@@ -1,0 +1,57 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { buildApp } from '../src/app.ts'
+import { hashPassword } from '../src/password.ts'
+import { openDb } from '../src/store/db.ts'
+import { seed } from './seed.ts'
+
+const RUNS = 100
+const LIMIT_MS = 200
+const ROUTES = [
+  '/api/employees',
+  '/api/employees?page=200',
+  '/api/employees?search=jose',
+  '/api/employees?country=IN&department=Engineering&level=Senior',
+  '/api/employees/5000',
+  '/api/insights/fair-pay',
+  '/api/insights/cost',
+  '/api/insights/no-raise',
+]
+
+const folder = mkdtempSync(join(tmpdir(), 'salary-speed-'))
+const db = openDb(join(folder, 'speed.db'))
+try {
+  seed(db)
+  const password = 'only-for-the-speed-test'
+  const app = buildApp({
+    db,
+    passwordHash: await hashPassword(password),
+    cookieSecret: 'only-for-the-speed-test-32-characters',
+  })
+  const login = await app.inject({ method: 'POST', url: '/api/login', payload: { password } })
+  const cookies = { session: login.cookies[0]?.value ?? '' }
+
+  const results = []
+  for (const url of ROUTES) {
+    const times: number[] = []
+    for (let i = 0; i < RUNS; i++) {
+      const start = performance.now()
+      const response = await app.inject({ url, cookies })
+      times.push(performance.now() - start)
+      if (response.statusCode !== 200) throw new Error(`${url} answered ${response.statusCode}`)
+    }
+    times.sort((a, b) => a - b)
+    const at = (percent: number) => Math.round(times[Math.ceil((RUNS * percent) / 100) - 1] ?? 0)
+    results.push({ url, 'middle (ms)': at(50), '95 of 100 under (ms)': at(95) })
+  }
+
+  console.table(results)
+  if (results.some((row) => row['95 of 100 under (ms)'] > LIMIT_MS)) {
+    console.error(`Too slow. The goal is ${LIMIT_MS} ms.`)
+    process.exitCode = 1
+  }
+} finally {
+  db.close()
+  rmSync(folder, { recursive: true })
+}

@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "seed": "node scripts/seed.ts",
-    "hash-password": "node scripts/hash-password.ts"
+    "hash-password": "node scripts/hash-password.ts",
+    "speed": "node scripts/speed.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.6",
