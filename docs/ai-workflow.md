@@ -20,6 +20,7 @@ mistakes.
 | Subdomains of two existing domains | Neither. Claude had to find another way | [7](decisions.md) |
 | Pages and API on the same server | Pages on Vercel | [9](decisions.md) |
 | One fixed currency for totals | HR can switch it, because people think in different currencies | [11](decisions.md) |
+| Accepting that a stranger can block the login | Browsers that logged in before get their own tries | [13](decisions.md) |
 
 ## Instructions that shaped the work
 
@@ -58,8 +59,10 @@ real problem: the list still showed the old salary for a moment after a raise.
 
 ## Mistakes in the process
 
-- Two pull requests were merged a few seconds before their last fixes were pushed. One comment
-  already said "fixed". The fixes came with [#32](../../../pull/32), and the comment was corrected.
+- Several pull requests were merged before their review was finished, because Claude opened them as
+  ready too early. The fixes came later with [#32](../../../pull/32), [#34](../../../pull/34) and
+  [#36](../../../pull/36), and wrong comments were corrected. Now a pull request stays a draft until
+  its review is done.
 - Once, Claude pushed a commit although its check had failed. Since then, one script runs all checks
   and pushes only when they pass.
 - One fix caused a new problem: HR could not undo a correction that made two salaries equal. The
