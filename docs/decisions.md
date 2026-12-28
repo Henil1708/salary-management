@@ -212,3 +212,32 @@ The rules are in [CONTRIBUTING.md](../CONTRIBUTING.md).
 **Cost we accept.** More steps than one developer strictly needs.
 
 **What would change this.** Continuous releases, where `develop` would only add delay.
+
+## 9. How the app is built and where each part runs
+
+- **Date:** 2026-12-28
+- **Proposed by:** Claude offered Fastify with React, Next.js, or NestJS with React, and recommended Fastify with React in one program
+- **Decided by:** Henil, who chose Fastify and React but put the screens on Vercel instead of the server
+- **Status:** accepted. It changes decision 6 (screens move to Vercel) and decision 7 (Funnel now only connects Vercel to the API)
+
+**Context.** The role asks for Node, TypeScript and React. The app is small, but reviewers
+must see a clear line between backend and screens.
+
+**Decision.** React screens on Vercel. A Fastify API and the SQLite file on Henil's server.
+Vercel forwards every `/api` request to the server, so the browser only sees one address.
+
+**Why.** Henil's other projects already run their screens on Vercel and their API on this
+server. It also gives reviewers a cleaner address, and the page still opens when the
+server is off.
+
+**Not chosen**
+
+| Option | Reason |
+|---|---|
+| Everything on the server | One deployment, but a plain address and nothing opens when the server is off |
+| Next.js | Backend and screen code mix more easily, and it brings features we do not need |
+| NestJS | Many extra files for a small app |
+
+**Cost we accept.** Two deployments, and one extra step for every request.
+
+**What would change this.** The extra step making the app miss the 200 ms goal.

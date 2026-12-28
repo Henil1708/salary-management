@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Fixing a salary typed by mistake",
+    "quality_profile": "showcase",
+    "column_fit": "spread",
+    "viewBox": [
+      1040,
+      640
+    ]
+  },
+  "participants": [
+    {
+      "id": "hr",
+      "type": "external",
+      "label": "HR manager",
+      "sublabel": "Sees the mistake"
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Web page",
+      "sublabel": "Correction form"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "API",
+      "sublabel": "Checks and saves"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "SQLite",
+      "sublabel": "Keeps every entry"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m1",
+      "from": "hr",
+      "to": "web",
+      "y": 180,
+      "label": "Priya: 31 lakh, not 13"
+    },
+    {
+      "id": "m2",
+      "from": "web",
+      "to": "api",
+      "y": 230,
+      "label": "send correction",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m4",
+      "from": "api",
+      "to": "db",
+      "y": 350,
+      "label": "add correction entry",
+      "variant": "emphasis",
+      "note": "after checking login and amount"
+    },
+    {
+      "id": "m5",
+      "from": "db",
+      "to": "api",
+      "y": 400,
+      "label": "old entry unchanged",
+      "variant": "return"
+    },
+    {
+      "id": "m6",
+      "from": "api",
+      "to": "web",
+      "y": 450,
+      "label": "full salary history",
+      "variant": "return"
+    },
+    {
+      "id": "m7",
+      "from": "web",
+      "to": "hr",
+      "y": 500,
+      "label": "shows both entries",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "web",
+      "from": 180,
+      "to": 500
+    },
+    {
+      "participant": "api",
+      "from": 230,
+      "to": 450
+    },
+    {
+      "participant": "db",
+      "from": 350,
+      "to": 400
+    }
+  ]
+}

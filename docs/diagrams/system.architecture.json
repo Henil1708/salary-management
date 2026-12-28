@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "How the parts connect",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1180,
+      640
+    ]
+  },
+  "layout": {
+    "mode": "grid",
+    "origin": [
+      60,
+      110
+    ],
+    "cols": 5,
+    "gapX": 70,
+    "gapY": 90,
+    "cellW": 160,
+    "cellH": 76
+  },
+  "components": [
+    {
+      "id": "hr",
+      "type": "external",
+      "label": "HR manager",
+      "sublabel": "Any browser",
+      "row": 0,
+      "col": 0
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Web pages",
+      "sublabel": "React on Vercel",
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "funnel",
+      "type": "security",
+      "label": "Tailscale Funnel",
+      "sublabel": "Secure way in",
+      "row": 0,
+      "col": 2
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "API",
+      "sublabel": "Fastify, TypeScript",
+      "row": 0,
+      "col": 3
+    },
+    {
+      "id": "rules",
+      "type": "backend",
+      "label": "Pay rules",
+      "sublabel": "Plain functions",
+      "row": 0,
+      "col": 4
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "SQLite",
+      "sublabel": "One file on disk",
+      "row": 1,
+      "col": 3
+    },
+    {
+      "id": "seed",
+      "type": "external",
+      "label": "Seed script",
+      "sublabel": "10,000 employees",
+      "row": 1,
+      "col": 2
+    },
+    {
+      "id": "backup",
+      "type": "cloud",
+      "label": "Daily copy",
+      "sublabel": "Same PC, 7 days",
+      "row": 2,
+      "col": 3
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Shop PC, one Docker container",
+      "wraps": [
+        "api",
+        "rules",
+        "db"
+      ],
+      "pad": 26
+    }
+  ],
+  "connections": [
+    {
+      "id": "c1",
+      "from": "hr",
+      "to": "web",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c2",
+      "from": "web",
+      "to": "funnel",
+      "label": "/api",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c3",
+      "from": "funnel",
+      "to": "api",
+      "label": "HTTP",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c4",
+      "from": "api",
+      "to": "db",
+      "label": "reads, writes",
+      "variant": "emphasis",
+      "labelDy": 36
+    },
+    {
+      "id": "c5",
+      "from": "api",
+      "to": "rules",
+      "label": "asks"
+    },
+    {
+      "id": "c6",
+      "from": "seed",
+      "to": "db",
+      "label": "fills"
+    },
+    {
+      "id": "c7",
+      "from": "db",
+      "to": "backup",
+      "label": "copies",
+      "variant": "dashed",
+      "labelDy": 36
+    }
+  ]
+}
