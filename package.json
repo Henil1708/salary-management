@@ -7,19 +7,21 @@
   },
   "workspaces": [
     "server",
-    "web"
+    "web",
+    "browser-test"
   ],
   "scripts": {
     "check": "npm run lint && npm run typecheck && npm test && npm run build -w web",
     "lint": "biome ci .",
     "format": "biome check --write .",
     "typecheck": "npm run typecheck --workspaces",
-    "test": "npm test --workspaces",
+    "test": "npm test --workspaces --if-present",
     "dev:server": "npm run dev -w server",
     "seed": "npm run seed -w server --",
     "hash-password": "npm run -s hash-password -w server",
     "speed": "npm run -s speed -w server",
-    "dev:web": "npm run dev -w web"
+    "dev:web": "npm run dev -w web",
+    "test:browser": "npm run test:browser -w browser-test"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
