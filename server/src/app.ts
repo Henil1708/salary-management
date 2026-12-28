@@ -11,6 +11,11 @@ type AppOptions = AuthOptions & { db: Database; logger?: boolean }
 export function buildApp({ db, logger = false, ...auth }: AppOptions): FastifyInstance {
   const app = Fastify({ logger })
 
+  // Salaries must not stay in a browser or in Vercel's cache.
+  app.addHook('onRequest', async (_request, reply) => {
+    reply.header('cache-control', 'no-store')
+  })
+
   app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'Not found' }))
 
   app.setErrorHandler<FastifyError | ZodError>((error, request, reply) => {
