@@ -1,12 +1,21 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import type { Database } from 'better-sqlite3'
-import { beforeAll, expect, test } from 'vitest'
-import { DEMO, SEED_DAY, seed } from '../scripts/seed.ts'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { DEMO, reset, SEED_DAY, seed } from '../scripts/seed.ts'
 import { fairPay } from '../src/rules/fair-pay.ts'
 import { noRaise } from '../src/rules/no-raise.ts'
 import { buildTimeline, currentSalary } from '../src/rules/timeline.ts'
 import { openDb } from '../src/store/db.ts'
-import { listEmployees, loadPaidPeople } from '../src/store/employees.ts'
+import {
+  getEmployee,
+  listEmployees,
+  loadPaidPeople,
+  updateEmployee,
+} from '../src/store/employees.ts'
 import { getEntries } from '../src/store/salary-entries.ts'
+import { getSettings, updateSettings } from '../src/store/settings.ts'
 
 let db: Database
 beforeAll(() => {
@@ -67,4 +76,49 @@ test('has a corrected mistake, a planned raise and someone who left', () => {
   expect(currentSalary(planned.timeline, SEED_DAY)?.effectiveOn).not.toBe('2027-04-01')
 
   expect(demo(DEMO.left).leftOn).toBe('2026-09-30')
+})
+
+test('names are varied enough to find a person', () => {
+  const people = loadPaidPeople(db, SEED_DAY)
+  const sameName = Map.groupBy(people, (p) => p.name).values()
+
+  expect(Math.max(...sameName.map((group) => group.length))).toBeLessThan(25)
+})
+
+describe('reset', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'salary-'))
+  const path = join(folder, 'test.db')
+  const server = openDb(path)
+  const command = openDb(path)
+  afterAll(() => {
+    server.close()
+    command.close()
+    rmSync(folder, { recursive: true })
+  })
+
+  test('a running server sees the fresh data at once', () => {
+    seed(command)
+    const original = getEmployee(server, 1)
+    updateEmployee(server, 1, { name: 'Changed by a visitor' })
+    updateSettings(server, { fairPayLimitPercent: 99 })
+
+    reset(command)
+
+    expect(getEmployee(server, 1)).toEqual(original)
+    expect(getSettings(server).fairPayLimitPercent).toBe(20)
+    expect(loadPaidPeople(server, SEED_DAY)).toHaveLength(10_000)
+  })
+
+  test('keeps the old data when something fails', () => {
+    updateEmployee(server, 1, { name: 'Must stay' })
+
+    expect(() =>
+      reset(command, () => {
+        throw new Error('stopped halfway')
+      }),
+    ).toThrow('stopped halfway')
+
+    expect(getEmployee(server, 1)?.name).toBe('Must stay')
+    expect(getEntries(server, 1).length).toBeGreaterThan(0)
+  })
 })
