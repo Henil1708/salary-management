@@ -1,0 +1,23 @@
+{
+  "name": "salary-management",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "server"
+  ],
+  "scripts": {
+    "check": "npm run lint && npm run typecheck && npm test",
+    "lint": "biome ci .",
+    "format": "biome check --write .",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm test --workspaces",
+    "dev:server": "npm run dev -w server"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "typescript": "^7.1.2"
+  }
+}
