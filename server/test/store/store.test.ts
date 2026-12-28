@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import type { Database } from 'better-sqlite3'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { openDb } from '../../src/store/db.ts'
@@ -79,6 +82,25 @@ describe('salary entries', () => {
 
     expect(() => db.exec('UPDATE salary_entries SET amount_minor = 1')).toThrow(/never changed/)
     expect(() => db.exec('DELETE FROM salary_entries')).toThrow(/never deleted/)
+    expect(() =>
+      db.exec(`REPLACE INTO salary_entries (id, employee_id, kind, amount_minor, currency, effective_on, reason)
+               VALUES (1, 1, 'start', 1, 'INR', '2020-01-01', 'x')`),
+    ).toThrow(/never deleted/)
+  })
+
+  test('the database refuses a second start entry', () => {
+    const employeeId = add()
+
+    expect(() =>
+      addEntry(db, {
+        employeeId,
+        kind: 'start',
+        amountMinor: 1,
+        effectiveOn: '2025-01-01',
+        reason: 'x',
+        correctsId: null,
+      }),
+    ).toThrow(/UNIQUE/)
   })
 
   test('the database refuses a second correction of the same entry', () => {
@@ -115,8 +137,12 @@ describe('employee list', () => {
     add({ name: 'A' })
     add({ name: 'B', department: 'Sales' })
     add({ name: 'C', department: 'Sales', countryCode: 'DE' })
+    add({ name: 'D', role: 'Designer' })
+    add({ name: 'E', role: 'Designer', level: 'Senior' })
 
     expect(names({ department: 'Sales', country: 'DE' })).toEqual(['C'])
+    expect(names({ role: 'Designer' })).toEqual(['D', 'E'])
+    expect(names({ role: 'Designer', level: 'Senior' })).toEqual(['E'])
   })
 
   test('returns 50 people a page and the total', () => {
@@ -141,6 +167,14 @@ describe('employee list', () => {
     expect(names({})).toEqual(['Last day'])
     expect(names({ showLeft: true })).toEqual(['Last day', 'Left'])
   })
+})
+
+test('someone who left keeps the salary of the last day, not a later planned raise', () => {
+  const id = add()
+  raise(id, 400_000_000, '2026-05-01')
+  updateEmployee(db, id, { leftOn: '2026-03-31' })
+
+  expect(list({ showLeft: true }).rows[0]?.amountMinor).toBe(300_000_000)
 })
 
 describe('one employee', () => {
@@ -206,4 +240,23 @@ test('settings start with the agreed values and keep a change', () => {
     noRaiseMonths: 18,
     totalsCurrency: 'USD',
   })
+})
+
+test('opening a saved file again keeps everything in it', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'salary-'))
+  try {
+    const path = join(folder, 'test.db')
+    db = openDb(path)
+    add()
+    updateSettings(db, { noRaiseMonths: 24 })
+    db.close()
+
+    db = openDb(path)
+
+    expect(list().total).toBe(1)
+    expect(getSettings(db).noRaiseMonths).toBe(24)
+  } finally {
+    db.close()
+    rmSync(folder, { recursive: true })
+  }
 })
