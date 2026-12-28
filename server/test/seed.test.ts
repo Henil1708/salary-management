@@ -9,6 +9,7 @@ import { noRaise } from '../src/rules/no-raise.ts'
 import { buildTimeline, currentSalary } from '../src/rules/timeline.ts'
 import { openDb } from '../src/store/db.ts'
 import {
+  createEmployee,
   getEmployee,
   listEmployees,
   loadPaidPeople,
@@ -96,17 +97,29 @@ describe('reset', () => {
     rmSync(folder, { recursive: true })
   })
 
+  // One person is enough here. The full seed is tested above.
+  const addOnePerson = (target: Database) =>
+    createEmployee(target, {
+      name: 'Asha Rao',
+      countryCode: 'IN',
+      department: 'Engineering',
+      role: 'Software Engineer',
+      level: 'Mid',
+      amountMinor: 300_000_000,
+      joinedOn: '2024-01-01',
+    })
+
   test('a running server sees the fresh data at once', () => {
-    seed(command)
-    const original = getEmployee(server, 1)
+    addOnePerson(command)
+    addOnePerson(command)
     updateEmployee(server, 1, { name: 'Changed by a visitor' })
     updateSettings(server, { fairPayLimitPercent: 99 })
 
-    reset(command)
+    reset(command, addOnePerson)
 
-    expect(getEmployee(server, 1)).toEqual(original)
+    expect(getEmployee(server, 1)?.name).toBe('Asha Rao')
     expect(getSettings(server).fairPayLimitPercent).toBe(20)
-    expect(loadPaidPeople(server, SEED_DAY)).toHaveLength(10_000)
+    expect(loadPaidPeople(server, SEED_DAY)).toHaveLength(1)
   })
 
   test('keeps the old data when something fails', () => {
