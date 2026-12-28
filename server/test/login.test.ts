@@ -28,16 +28,16 @@ describe('login', () => {
     const response = await login(app)
 
     expect(response.statusCode).toBe(204)
-    expect(response.cookies).toMatchObject([
-      {
+    expect(response.cookies).toContainEqual(
+      expect.objectContaining({
         name: 'session',
         path: '/',
         maxAge: 8 * 60 * 60,
         httpOnly: true,
         secure: true,
         sameSite: 'Strict',
-      },
-    ])
+      }),
+    )
     expect((await open(response.cookies[0]?.value)).json()).toEqual({ secret: true })
   })
 
@@ -87,6 +87,80 @@ describe('too many wrong passwords', () => {
 
   test('right passwords are not counted', async () => {
     for (let i = 0; i < 12; i++) expect((await login(app)).statusCode).toBe(204)
+  })
+})
+
+describe('a browser that logged in before', () => {
+  const tryLogin = (browser: string, password = PASSWORD) =>
+    app.inject({
+      method: 'POST',
+      url: '/api/login',
+      payload: { password },
+      cookies: { browser },
+    })
+
+  async function knownBrowser(): Promise<string> {
+    const cookie = (await login(app)).cookies.find(({ name }) => name === 'browser')
+    if (!cookie) throw new Error('No browser cookie was set')
+    return cookie.value
+  }
+
+  async function strangerBlocksLogin() {
+    for (let i = 0; i < 10; i++) await login(app, 'wrong')
+    expect((await login(app)).statusCode).toBe(429)
+  }
+
+  test('gets a cookie for 90 days, only sent to the login', async () => {
+    expect((await login(app)).cookies).toContainEqual(
+      expect.objectContaining({
+        name: 'browser',
+        path: '/api/login',
+        maxAge: 90 * 24 * 60 * 60,
+        httpOnly: true,
+        secure: true,
+        sameSite: 'Strict',
+      }),
+    )
+  })
+
+  test('can log in while a stranger blocks the login', async () => {
+    const browser = await knownBrowser()
+    await strangerBlocksLogin()
+
+    expect((await tryLogin(browser)).statusCode).toBe(204)
+  })
+
+  test('has 10 wrong tries a minute of its own', async () => {
+    const [first, second] = [await knownBrowser(), await knownBrowser()]
+    for (let i = 0; i < 10; i++) expect((await tryLogin(first, 'wrong')).statusCode).toBe(401)
+
+    expect((await tryLogin(first)).statusCode).toBe(429)
+    expect((await tryLogin(second)).statusCode).toBe(204)
+    expect((await login(app)).statusCode).toBe(204)
+
+    vi.advanceTimersByTime(60_000)
+    expect((await tryLogin(first)).statusCode).toBe(204)
+  })
+
+  test('stays the same browser after the next login, so the tries do not start again', async () => {
+    const browser = await knownBrowser()
+    const again = (await tryLogin(browser)).cookies.find(({ name }) => name === 'browser')
+
+    expect(again?.value).toBe(browser)
+  })
+
+  test('cannot be made up', async () => {
+    const [name, signature] = (await knownBrowser()).split('.')
+    const session = await newSession()
+    await strangerBlocksLogin()
+
+    for (const fake of ['browser-1', `${name}x.${signature}`, String(name), session]) {
+      expect((await tryLogin(fake)).statusCode).toBe(429)
+    }
+  })
+
+  test('is not logged in by that cookie alone', async () => {
+    expect((await open(await knownBrowser())).statusCode).toBe(401)
   })
 })
 
