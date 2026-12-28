@@ -136,7 +136,7 @@ Henil accepted this without adding another reason.
 
 - **Date:** 2026-12-28
 - **Proposed by:** Claude offered a paid server with a disk, Vercel with an online database, or a free server without a disk, and recommended the first
-- **Decided by:** Henil, who rejected all three and chose his own server
+- **Decided by:** Henil, who rejected all three and chose a server Henil already owns
 - **Status:** accepted
 
 **Context.** The brief asks for deployed software. SQLite keeps all data in one file,
@@ -190,8 +190,8 @@ computer's name. Henil accepted this without adding another reason.
 ## 8. How branches and reviews work
 
 - **Date:** 2026-12-28
-- **Proposed by:** Henil asked for `main`, `develop` and `feat/` branches, based on a workflow he already uses. Claude added the details: issue numbers in names, merge commits and Henil's review
-- **Decided by:** Henil for the branch model. The added details are accepted when he merges this pull request
+- **Proposed by:** Henil asked for `main`, `develop` and `feat/` branches, based on a workflow already in use elsewhere. Claude added the details: issue numbers in names, merge commits and Henil's review
+- **Decided by:** Henil for the branch model. The added details are accepted when Henil merges this pull request
 - **Status:** accepted on merge
 
 **Context.** The brief asks for incremental commits that show how the solution evolved.
