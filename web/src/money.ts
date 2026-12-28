@@ -20,3 +20,7 @@ export const toMinor = (amount: number, currency: string) =>
 
 export const toMajor = (amountMinor: number, currency: string) =>
   amountMinor / 10 ** decimalsOf(currency)
+
+/** For totals of millions, where cents do not help anyone. */
+export const formatTotal = (amountMinor: number, currency: string) =>
+  formatMoney(toMinor(Math.round(toMajor(amountMinor, currency)), currency), currency)

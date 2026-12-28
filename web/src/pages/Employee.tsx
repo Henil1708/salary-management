@@ -1,8 +1,8 @@
 import { Button, Group, Loader, Stack, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 import { useParams } from 'react-router'
-import { api } from '../api.ts'
+import { api, type Employee } from '../api.ts'
 import {
   CancelRaiseForm,
   DetailsForm,
@@ -15,23 +15,26 @@ import { formatDate } from '../dates.ts'
 import { formatMoney } from '../money.ts'
 import { useLists } from '../queries.ts'
 
+type OpenForm = { name: 'raise' | 'details' | 'leaving' | 'correct' | 'cancel'; entryId?: number }
+
 export function EmployeePage() {
   const { id = '' } = useParams()
-  const [form, setForm] = useState<ReactNode>(null)
+  const [form, setForm] = useState<OpenForm | null>(null)
   const countries = useLists().data?.countries
   const { data: employee, error } = useQuery({
     queryKey: ['employee', id],
     queryFn: () => api.employee(id),
   })
-  if (error) return <ErrorMessage error={error} />
-  if (!employee) return <Loader aria-label="Loading" />
+  if (!employee) {
+    return error ? <ErrorMessage error={error} /> : <Loader aria-label="Loading" />
+  }
 
   const { currentSalary, leftOn } = employee
-  const props = { employee, onClose: () => setForm(null) }
   const country = countries?.find(({ code }) => code === employee.countryCode)?.name
 
   return (
     <Stack gap="xl">
+      <ErrorMessage error={error} />
       <div>
         <Title order={1}>{employee.name}</Title>
         <Text>
@@ -51,11 +54,11 @@ export function EmployeePage() {
       </div>
 
       <Group>
-        <Button onClick={() => setForm(<SalaryForm {...props} />)}>Record a raise</Button>
-        <Button variant="default" onClick={() => setForm(<DetailsForm {...props} />)}>
+        <Button onClick={() => setForm({ name: 'raise' })}>Record a raise</Button>
+        <Button variant="default" onClick={() => setForm({ name: 'details' })}>
           Edit details
         </Button>
-        <Button variant="default" onClick={() => setForm(<LeavingDateForm {...props} />)}>
+        <Button variant="default" onClick={() => setForm({ name: 'leaving' })}>
           {leftOn ? 'Change leaving date' : 'Set leaving date'}
         </Button>
       </Group>
@@ -66,13 +69,34 @@ export function EmployeePage() {
         </Title>
         <SalaryHistory
           employee={employee}
-          onCorrect={(entry) => setForm(<SalaryForm {...props} entry={entry} />)}
-          onCancel={(entry, amountBefore) =>
-            setForm(<CancelRaiseForm {...props} entry={entry} amountBefore={amountBefore} />)
-          }
+          onCorrect={({ entryId }) => setForm({ name: 'correct', entryId })}
+          onCancel={({ entryId }) => setForm({ name: 'cancel', entryId })}
         />
       </div>
-      {form}
+      {form && <Form form={form} employee={employee} onClose={() => setForm(null)} />}
     </Stack>
+  )
+}
+
+type FormProps = { form: OpenForm; employee: Employee; onClose: () => void }
+
+/** Gets the newest employee on every render, so an open form never saves old values. */
+function Form({ form, employee, onClose }: FormProps) {
+  const props = { employee, onClose }
+  if (form.name === 'raise') return <SalaryForm {...props} />
+  if (form.name === 'details') return <DetailsForm {...props} />
+  if (form.name === 'leaving') return <LeavingDateForm {...props} />
+
+  const index = employee.history.findIndex(({ entryId }) => entryId === form.entryId)
+  const entry = employee.history[index]
+  const before = employee.history[index - 1]
+  if (entry && form.name === 'correct') return <SalaryForm {...props} entry={entry} />
+  if (entry && before) {
+    return <CancelRaiseForm {...props} entry={entry} amountBefore={before.amountMinor} />
+  }
+  return (
+    <ErrorMessage
+      error={new Error('This entry was changed somewhere else. Please open it again.')}
+    />
   )
 }

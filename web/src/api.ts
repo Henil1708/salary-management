@@ -42,6 +42,39 @@ export type NewEmployee = Details & { countryCode: string; amountMinor: number; 
 export type EmployeeChanges = Partial<Details & { leftOn: string | null }>
 export type SalaryChange = { amountMinor: number; effectiveOn: string; reason: string }
 
+export type PaidPerson = Details & {
+  id: number
+  countryCode: string
+  amountMinor: number
+  currency: string
+  waitingSince: string
+}
+
+export type FairPay = {
+  limitPercent: number
+  compared: number
+  notCompared: number
+  flagged: (PaidPerson & { medianMinor: number; gapPercent: number })[]
+}
+
+export type CostRow = { name: string; people: number; totalMinor: number }
+
+export type Cost = {
+  currency: string
+  asOf: string
+  totalMinor: number
+  byCountry: CostRow[]
+  byDepartment: CostRow[]
+}
+
+export type NoRaise = { months: number; people: (PaidPerson & { monthsWaited: number })[] }
+
+export type Settings = {
+  fairPayLimitPercent: number
+  noRaiseMonths: number
+  totalsCurrency: string
+}
+
 /** The only place that talks to the server. Every problem becomes an ApiError. */
 async function call<T>(method: string, path: string, body?: object): Promise<T> {
   let response: Response
@@ -61,7 +94,10 @@ async function call<T>(method: string, path: string, body?: object): Promise<T> 
   // When the server is off, the proxy answers with a page that is not JSON.
   const answer = await response.json().catch(() => null)
   if (!answer) throw notAvailable()
-  if (!response.ok) throw new ApiError(response.status, answer.error)
+  if (!response.ok) {
+    if (typeof answer.error !== 'string') throw notAvailable()
+    throw new ApiError(response.status, answer.error)
+  }
   return answer
 }
 
@@ -81,4 +117,8 @@ export const api = {
     call<Employee>('POST', `/employees/${id}/raises`, raise),
   correctEntry: (entryId: number, fix: SalaryChange) =>
     call<Employee>('POST', `/salary-entries/${entryId}/correction`, fix),
+  fairPay: () => call<FairPay>('GET', '/insights/fair-pay'),
+  cost: () => call<Cost>('GET', '/insights/cost'),
+  noRaise: () => call<NoRaise>('GET', '/insights/no-raise'),
+  changeSettings: (changes: Partial<Settings>) => call<Settings>('PATCH', '/settings', changes),
 }
