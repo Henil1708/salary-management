@@ -80,7 +80,7 @@ test('has a corrected mistake, a planned raise and someone who left', () => {
 
 test('names are varied enough to find a person', () => {
   const people = loadPaidPeople(db, SEED_DAY)
-  const sameName = Map.groupBy(people, (p) => p.name).values()
+  const sameName = [...Map.groupBy(people, (p) => p.name).values()]
 
   expect(Math.max(...sameName.map((group) => group.length))).toBeLessThan(25)
 })
