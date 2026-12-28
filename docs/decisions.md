@@ -280,7 +280,8 @@ does not say where ACME is based.
 **Decision.** HR can show totals in US dollars, euros or Indian rupees. The choice is saved
 and starts as US dollars. Exchange rates stay fixed.
 
-**Why.** Henil did not give a reason. The option was offered as the flexible one.
+**Why.** Henil: which currency is easiest to understand is personal. One user thinks in rupees,
+another in dollars, so the app should not be rigid about it.
 
 **Not chosen**
 
