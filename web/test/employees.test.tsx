@@ -280,3 +280,20 @@ test('an unknown employee shows the message from the server', async () => {
 
   expect(await screen.findByText('This employee does not exist.')).toBeTruthy()
 })
+
+test('after the session ended, login brings HR back to the same page', async () => {
+  const { answers } = openApp('/employees?search=rao', {
+    'GET /api/lists': { status: 401, body: { error: 'Please log in.' } },
+    'POST /api/login': { status: 204 },
+    'GET /api/employees?search=rao': { body: { total: 0, rows: [] } },
+  })
+  await userEvent.type(await screen.findByLabelText('Password'), 'secret')
+  answers['GET /api/lists'] = { body: LISTS }
+
+  await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
+
+  expect(await screen.findByLabelText<HTMLInputElement>('Search by name')).toHaveProperty(
+    'value',
+    'rao',
+  )
+})
