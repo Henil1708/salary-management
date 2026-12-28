@@ -13,6 +13,11 @@ export function openDb(path: string): Database.Database {
   db.function('fold', { deterministic: true }, (text) =>
     String(text).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(),
   )
-  db.exec(schema)
+  createTables(db)
   return db
+}
+
+/** Creates every table that is missing, with the countries, rates and settings. */
+export function createTables(db: Database.Database): void {
+  db.exec(schema)
 }
