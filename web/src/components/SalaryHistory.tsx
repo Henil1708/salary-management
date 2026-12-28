@@ -6,7 +6,7 @@ import { formatMoney } from '../money.ts'
 type Props = {
   employee: Employee
   onCorrect: (entry: HistoryItem) => void
-  onCancel: (entry: HistoryItem, amountBefore: number) => void
+  onCancel: (entry: HistoryItem) => void
 }
 
 /** Every salary, newest first. Corrected values stay visible. */
@@ -32,17 +32,12 @@ export function SalaryHistory({ employee, onCorrect, onCancel }: Props) {
         <Table.Tbody>
           {steps.reverse().map(({ entry, before }) => {
             const date = formatDate(entry.effectiveOn)
-            const cancelled = before === entry.amountMinor
+            const unchanged = before === entry.amountMinor
+            const cancelled = unchanged && entry.replaced.length > 0
             return (
               <Table.Tr key={entry.entryId}>
                 <Table.Td>
-                  {entry.effectiveOn > employee.today ? (
-                    <Text size="sm" fw={650}>
-                      Starts on {date}
-                    </Text>
-                  ) : (
-                    date
-                  )}
+                  <StartDate entry={entry} employee={employee} />
                 </Table.Td>
                 <Table.Td ta="right">{formatMoney(entry.amountMinor, entry.currency)}</Table.Td>
                 <Table.Td ta="right">
@@ -78,12 +73,12 @@ export function SalaryHistory({ employee, onCorrect, onCancel }: Props) {
                     >
                       Correct
                     </Button>
-                    {before !== undefined && !cancelled && (
+                    {before !== undefined && !unchanged && (
                       <Button
                         variant="subtle"
                         size="compact-sm"
                         aria-label={`Cancel raise of ${date}`}
-                        onClick={() => onCancel(entry, before)}
+                        onClick={() => onCancel(entry)}
                       >
                         Cancel raise
                       </Button>
@@ -105,3 +100,21 @@ const percent = new Intl.NumberFormat('en', {
   signDisplay: 'exceptZero',
 })
 const changeInPercent = (before: number, after: number) => percent.format((after - before) / before)
+
+function StartDate({ entry, employee }: { entry: HistoryItem; employee: Employee }) {
+  const date = formatDate(entry.effectiveOn)
+  if (employee.leftOn && entry.effectiveOn > employee.leftOn) {
+    return (
+      <>
+        {date}
+        <Text size="sm">Does not start, because the last day is earlier.</Text>
+      </>
+    )
+  }
+  if (entry.effectiveOn <= employee.today) return date
+  return (
+    <Text size="sm" fw={650}>
+      Starts on {date}
+    </Text>
+  )
+}

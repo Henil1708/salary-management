@@ -78,3 +78,8 @@ body {
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+/* The usual grey is too light to read easily. */
+.mantine-InputWrapper-description {
+  color: var(--ink);
+}
