@@ -136,7 +136,7 @@ Henil accepted this without adding another reason.
 
 - **Date:** 2026-12-28
 - **Proposed by:** Claude offered a paid server with a disk, Vercel with an online database, or a free server without a disk, and recommended the first
-- **Decided by:** Henil, who rejected all three and chose his own server
+- **Decided by:** Henil, who rejected all three and chose a server Henil already owns
 - **Status:** accepted
 
 **Context.** The brief asks for deployed software. SQLite keeps all data in one file,
@@ -190,8 +190,8 @@ computer's name. Henil accepted this without adding another reason.
 ## 8. How branches and reviews work
 
 - **Date:** 2026-12-28
-- **Proposed by:** Henil asked for `main`, `develop` and `feat/` branches, based on a workflow he already uses. Claude added the details: issue numbers in names, merge commits and Henil's review
-- **Decided by:** Henil for the branch model. The added details are accepted when he merges this pull request
+- **Proposed by:** Henil asked for `main`, `develop` and `feat/` branches, based on a workflow already in use elsewhere. Claude added the details: issue numbers in names, merge commits and Henil's review
+- **Decided by:** Henil for the branch model. The added details are accepted when Henil merges this pull request
 - **Status:** accepted on merge
 
 **Context.** The brief asks for incremental commits that show how the solution evolved.
@@ -212,3 +212,84 @@ The rules are in [CONTRIBUTING.md](../CONTRIBUTING.md).
 **Cost we accept.** More steps than one developer strictly needs.
 
 **What would change this.** Continuous releases, where `develop` would only add delay.
+
+## 9. How the app is built and where each part runs
+
+- **Date:** 2026-12-28
+- **Proposed by:** Claude offered Fastify with React, Next.js, or NestJS with React, and recommended Fastify with React in one program
+- **Decided by:** Henil, who chose Fastify and React but put the screens on Vercel instead of the server
+- **Status:** accepted. It changes decision 6 (screens move to Vercel) and decision 7 (Funnel now only connects Vercel to the API)
+
+**Context.** The role asks for Node, TypeScript and React. The app is small, but reviewers
+must see a clear line between backend and screens.
+
+**Decision.** React screens on Vercel. A Fastify API and the SQLite file on Henil's server.
+Vercel forwards every `/api` request to the server, so the browser only sees one address.
+
+**Why.** Henil's other projects already run their screens on Vercel and their API on this
+server. It also gives reviewers a cleaner address, and the page still opens when the
+server is off.
+
+**Not chosen**
+
+| Option | Reason |
+|---|---|
+| Everything on the server | One deployment, but a plain address and nothing opens when the server is off |
+| Next.js | Backend and screen code mix more easily, and it brings features we do not need |
+| NestJS | Many extra files for a small app |
+
+**Cost we accept.** Two deployments, and one extra step for every request.
+
+**What would change this.** The extra step making answers take over 1 second through the public address.
+
+## 10. What happens when a person leaves
+
+- **Date:** 2026-12-28
+- **Proposed by:** Claude found the gap while designing the data, offered deleting the person, adding a leaving date, or doing nothing, and recommended the leaving date
+- **Decided by:** Henil, who chose the leaving date
+- **Status:** accepted. It adds a point to the requirements
+
+**Context.** The approved requirements did not cover people who leave. Without a rule,
+their salary would stay in the total cost forever.
+
+**Decision.** An employee can have a leaving date. After that date they are not counted in
+total cost, fair pay or the no-raise list. The person and their history stay, and the
+employee list has a filter to show or hide people who left.
+
+**Why.** Henil: "we never delete salary history". This follows decision 5.
+
+**Not chosen**
+
+| Option | Reason given in the proposal |
+|---|---|
+| Delete the person | The salary history is lost |
+| Do nothing | The total cost is wrong |
+
+**What would change this.** A legal duty to erase a former employee's data.
+
+## 11. Which currency the totals use
+
+- **Date:** 2026-12-28
+- **Proposed by:** Claude offered US dollars, Indian rupees, or a currency HR can switch, and recommended US dollars
+- **Decided by:** Henil, who went against the recommendation and chose a currency HR can switch
+- **Status:** accepted
+
+**Context.** Salaries are in local currencies. Totals need one currency, and the brief
+does not say where ACME is based.
+
+**Decision.** HR can show totals in US dollars, euros or Indian rupees. The choice is saved
+and starts as US dollars. Exchange rates stay fixed.
+
+**Why.** Henil did not give a reason. The option was offered as the flexible one.
+
+**Not chosen**
+
+| Option | Reason given in the proposal |
+|---|---|
+| US dollars only | Simplest, but ACME may not be a US company |
+| Indian rupees only | The brief does not say ACME is Indian |
+
+**Cost we accept.** More work and more tests. HR could also compare two reports in
+different currencies by mistake, so every total shows its currency code and the rate date.
+
+**What would change this.** ACME naming one official reporting currency.

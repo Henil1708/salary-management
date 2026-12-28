@@ -1,0 +1,143 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Checking fair pay",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "lanes": [
+    {
+      "id": "main",
+      "label": "Every employee"
+    },
+    {
+      "id": "out",
+      "label": "What HR sees"
+    }
+  ],
+  "mainPath": [
+    "cur",
+    "group",
+    "size",
+    "mid",
+    "gap",
+    "flag"
+  ],
+  "nodes": [
+    {
+      "id": "cur",
+      "lane": "main",
+      "col": 0,
+      "type": "database",
+      "label": "Salary now",
+      "sublabel": "After corrections"
+    },
+    {
+      "id": "group",
+      "lane": "main",
+      "col": 1,
+      "type": "backend",
+      "label": "Group",
+      "sublabel": "Role, level, country"
+    },
+    {
+      "id": "size",
+      "lane": "main",
+      "col": 2,
+      "type": "security",
+      "label": "5 or more?",
+      "sublabel": "People in the group"
+    },
+    {
+      "id": "mid",
+      "lane": "main",
+      "col": 3,
+      "type": "backend",
+      "label": "Median",
+      "sublabel": "The middle salary"
+    },
+    {
+      "id": "gap",
+      "lane": "main",
+      "col": 4,
+      "type": "security",
+      "label": "Past limit?",
+      "sublabel": "Starts at 20%"
+    },
+    {
+      "id": "few",
+      "lane": "out",
+      "col": 2,
+      "type": "external",
+      "label": "Skipped",
+      "sublabel": "Under 5 people"
+    },
+    {
+      "id": "flag",
+      "lane": "out",
+      "col": 4,
+      "type": "frontend",
+      "label": "Check it",
+      "sublabel": "Past the limit"
+    },
+    {
+      "id": "ok",
+      "lane": "main",
+      "col": 5,
+      "type": "external",
+      "label": "No flag",
+      "sublabel": "Within the limit"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "cur",
+      "to": "group",
+      "role": "main"
+    },
+    {
+      "id": "e2",
+      "from": "group",
+      "to": "size",
+      "role": "main"
+    },
+    {
+      "id": "e3",
+      "from": "size",
+      "to": "mid",
+      "role": "main"
+    },
+    {
+      "id": "e4",
+      "from": "mid",
+      "to": "gap",
+      "role": "main"
+    },
+    {
+      "id": "e5",
+      "from": "gap",
+      "to": "flag",
+      "role": "main",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "e6",
+      "from": "size",
+      "to": "few",
+      "role": "branch",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "e7",
+      "from": "gap",
+      "to": "ok",
+      "role": "branch"
+    }
+  ]
+}
