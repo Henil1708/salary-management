@@ -201,6 +201,13 @@ describe('correcting an entry', () => {
     ).toBeNull()
   })
 
+  test('lets HR undo a correction that made two salaries equal by mistake', () => {
+    const wrongFix = entry(4, 'correction', 35, '2024-01-01', 1)
+    const undo = { entryId: 4, amountMinor: 30 * LAKH, effectiveOn: '2024-01-01' }
+
+    expect(checkCorrection(buildTimeline([start, raise, wrongFix]), undo, null)).toBeNull()
+  })
+
   test('refuses a correction that changes nothing', () => {
     expect(check(2, 35, '2025-01-01')).toMatch(/changes nothing/)
   })

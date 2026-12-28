@@ -154,6 +154,15 @@ describe('raises and corrections', () => {
     expect((await call('POST', `/api/employees/${id}/raises`, raise)).status).toBe(409)
   })
 
+  test('someone who left before a planned raise keeps the salary of the last day', async () => {
+    const { id } = await add()
+    await call('POST', `/api/employees/${id}/raises`, raise)
+
+    const { body } = await call('PATCH', `/api/employees/${id}`, { leftOn: '2024-12-31' })
+
+    expect(body.currentSalary.amountMinor).toBe(300_000_000)
+  })
+
   test('a correction keeps the old entry in the history', async () => {
     const { id } = await add()
     const before = (await call('POST', `/api/employees/${id}/raises`, raise)).body
@@ -195,6 +204,18 @@ describe('raises and corrections', () => {
   })
 })
 
+test.each([
+  ['GET', '/api/lists'],
+  ['GET', '/api/employees'],
+  ['POST', '/api/employees'],
+  ['GET', '/api/employees/1'],
+  ['PATCH', '/api/employees/1'],
+  ['POST', '/api/employees/1/raises'],
+  ['POST', '/api/salary-entries/1/correction'],
+] as const)('%s %s needs a login', async (method, url) => {
+  expect((await app.inject({ method, url })).statusCode).toBe(401)
+})
+
 describe('input checks', () => {
   test.each([
     { amountMinor: 0 },
@@ -222,6 +243,7 @@ describe('input checks', () => {
 
   test.each([
     { name: ' ' },
+    { name: '\u200b' },
     { countryCode: 'XX' },
     { department: 'Magic' },
     { level: 'Boss' },
