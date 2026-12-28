@@ -3,7 +3,8 @@ import { MemoryRouter } from 'react-router'
 import { vi } from 'vitest'
 import { App } from '../src/App.tsx'
 
-export type Answer = { status?: number; body?: unknown } | Error
+/** "after" holds the answer back until that promise is done. */
+export type Answer = { status?: number; body?: unknown; after?: Promise<unknown> } | Error
 
 export const LISTS = {
   countries: [
@@ -20,7 +21,8 @@ export function openApp(page: string, answers: Record<string, Answer>) {
     const answer = answers[`${init?.method ?? 'GET'} ${url}`]
     if (!answer) throw new Error(`The test has no answer for ${init?.method ?? 'GET'} ${url}`)
     if (answer instanceof Error) throw answer
-    const { status = 200, body } = answer
+    const { status = 200, body, after } = answer
+    await after
     return new Response(body === undefined ? null : JSON.stringify(body), { status })
   })
   vi.stubGlobal('fetch', fetch)

@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { api } from '../api.ts'
 import { DetailsFields } from '../components/DetailsFields.tsx'
 import { ErrorMessage } from '../components/ErrorMessage.tsx'
-import { MoneyInput } from '../components/MoneyInput.tsx'
+import { MoneyInput, type TypedAmount } from '../components/MoneyInput.tsx'
 import { toMinor } from '../money.ts'
 import { useLists, useSaveEmployee } from '../queries.ts'
 
@@ -13,7 +13,7 @@ export function AddEmployee() {
   const countries = useLists().data?.countries ?? []
   const [details, setDetails] = useState({ name: '', department: '', role: '', level: '' })
   const [countryCode, setCountryCode] = useState('')
-  const [amount, setAmount] = useState<number | ''>('')
+  const [amount, setAmount] = useState<TypedAmount>('')
   const [joinedOn, setJoinedOn] = useState('')
   const currency = countries.find((country) => country.code === countryCode)?.currency
 

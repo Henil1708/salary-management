@@ -1,10 +1,15 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import { type Answer, LISTS, openApp } from './app.tsx'
 
 const money = (text: string) => (_: string, node: Element | null) =>
   node?.children.length === 0 && node.textContent?.replace(/\s/g, ' ').includes(text) === true
+
+const plain = (node: Element) => node.textContent?.replace(/\s/g, ' ')
+
+/** Coming back to the browser tab makes the page ask the server again. */
+const returnToWindow = () => act(() => window.dispatchEvent(new Event('visibilitychange')))
 
 const start = {
   entryId: 1,
@@ -74,6 +79,7 @@ test('the list takes its search, filters and page from the address', async () =>
   expect(link.getAttribute('href')).toBe('/employees/7')
   expect(screen.getByText(money('INR 33,00,000'))).toBeTruthy()
   expect(screen.getByText('51 people')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'next page' })).toBeTruthy()
   expect(screen.getByLabelText<HTMLInputElement>('Search by name').value).toBe('rao')
 
   // A new filter starts again at the first page.
@@ -161,12 +167,21 @@ test('a refused raise shows the reason and keeps what HR typed', async () => {
   })
 })
 
-test('a double click sends one raise', async () => {
-  const { fetch } = openAsha({}, { 'POST /api/employees/7/raises': { status: 201, body: asha } })
+test('a double click sends one raise, and the window stays open while saving', async () => {
+  const saving = Promise.withResolvers<void>()
+  const { fetch } = openAsha(
+    {},
+    { 'POST /api/employees/7/raises': { status: 201, body: asha, after: saving.promise } },
+  )
   await userEvent.click(await screen.findByRole('button', { name: 'Record a raise' }))
 
   const form = await fillSalary('3500000', '2026-07-01', 'Yearly review')
-  await userEvent.dblClick(form.getByRole('button', { name: 'Save raise' }))
+  const save = form.getByRole('button', { name: 'Save raise' })
+  await userEvent.dblClick(save)
+  fireEvent.submit(save.closest('form') as HTMLFormElement)
+  await userEvent.keyboard('{Escape}')
+  expect(screen.getByRole('dialog')).toBeTruthy()
+  saving.resolve()
 
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(fetch.mock.calls.filter((call) => call[0].endsWith('/raises'))).toHaveLength(1)
@@ -279,6 +294,213 @@ test('an unknown employee shows the message from the server', async () => {
   })
 
   expect(await screen.findByText('This employee does not exist.')).toBeTruthy()
+})
+
+const usd = (item: object, amount: number) => ({
+  ...item,
+  currency: 'USD',
+  amountMinor: amount * 100,
+})
+const yen = { ...start, currency: 'JPY', amountMinor: 6_000_000 }
+
+test.each([
+  ['62500.50', 6_250_050],
+  ['62500.05', 6_250_005],
+  ['62500.', 6_250_000],
+  ['1,234,567', 123_456_700],
+])('%s typed as a salary is saved as typed', async (typed, amountMinor) => {
+  const { fetch } = openAsha(
+    { currentSalary: usd(start, 50_000), history: [usd(start, 50_000)] },
+    { 'POST /api/employees/7/raises': { status: 201, body: asha } },
+  )
+  await userEvent.click(await screen.findByRole('button', { name: 'Record a raise' }))
+
+  const form = await fillSalary(typed, '2026-07-01', 'Yearly review')
+  await userEvent.click(form.getByRole('button', { name: 'Save raise' }))
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(sent(fetch, '/api/employees/7/raises').amountMinor).toBe(amountMinor)
+})
+
+test.each([
+  ['7000000.50', 'JPY has no decimals.'],
+  ['0', 'The salary must be more than 0.'],
+])('%s yen is refused in the form', async (typed, message) => {
+  const { fetch } = openAsha({ currentSalary: yen, history: [yen] })
+  await userEvent.click(await screen.findByRole('button', { name: 'Record a raise' }))
+
+  const form = await fillSalary(typed, '2026-07-01', 'Yearly review')
+  await userEvent.click(form.getByRole('button', { name: 'Save raise' }))
+
+  expect(form.getByText(message)).toBeTruthy()
+  expect(fetch.mock.calls.filter((call) => call[1]?.method === 'POST')).toHaveLength(0)
+})
+
+test('a slow old answer does not replace the salary that was just saved', async () => {
+  const slow = Promise.withResolvers<void>()
+  const newest = { ...raise, entryId: 3, amountMinor: 350_000_000, effectiveOn: '2026-06-01' }
+  const { answers } = openAsha(
+    {},
+    {
+      'GET /api/employees': {
+        body: { total: 1, rows: [{ ...asha, amountMinor: 1, currency: 'INR' }] },
+      },
+      'POST /api/employees/7/raises': {
+        status: 201,
+        body: { ...asha, currentSalary: newest, history: [start, raise, newest] },
+      },
+    },
+  )
+  await screen.findByTestId('current-salary')
+  answers['GET /api/employees/7'] = { body: asha, after: slow.promise }
+  await userEvent.click(screen.getByRole('link', { name: 'Employees' }))
+  await userEvent.click(await screen.findByRole('link', { name: 'Asha Rao' }))
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Record a raise' }))
+  const form = await fillSalary('3500000', '2026-06-01', 'Yearly review')
+  await userEvent.click(form.getByRole('button', { name: 'Save raise' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  slow.resolve()
+  await new Promise((done) => setTimeout(done, 20))
+
+  expect(plain(screen.getByTestId('current-salary'))).toContain('INR 35,00,000')
+})
+
+test('an open cancel form uses the newest salary before the raise', async () => {
+  const { answers, fetch } = openAsha(
+    {},
+    { 'POST /api/salary-entries/2/correction': { status: 201, body: asha } },
+  )
+  await userEvent.click(await screen.findByRole('button', { name: 'Cancel raise of 1 Jan 2025' }))
+  const form = within(await screen.findByRole('dialog'))
+  const corrected = {
+    ...start,
+    entryId: 9,
+    amountMinor: 310_000_000,
+    replaced: [{ ...start, id: 1 }],
+  }
+  answers['GET /api/employees/7'] = { body: { ...asha, history: [corrected, raise] } }
+  returnToWindow()
+  expect(await form.findByText(money('INR 31,00,000'))).toBeTruthy()
+
+  await userEvent.type(form.getByLabelText(/^Reason/), 'Wrong person')
+  await userEvent.click(form.getByRole('button', { name: 'Cancel this raise' }))
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(sent(fetch, '/api/salary-entries/2/correction').amountMinor).toBe(310_000_000)
+})
+
+test('a form for an entry that was changed somewhere else asks to open it again', async () => {
+  const { answers } = openAsha()
+  await userEvent.click(await screen.findByRole('button', { name: 'Correct 1 Jan 2025' }))
+  const corrected = { ...raise, entryId: 9, replaced: [{ ...raise, id: 2 }] }
+  answers['GET /api/employees/7'] = { body: { ...asha, history: [start, corrected] } }
+  returnToWindow()
+
+  expect(await screen.findByText(/changed somewhere else/)).toBeTruthy()
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+test('a failed refresh keeps the page and the open form', async () => {
+  const { answers } = openAsha()
+  await userEvent.click(await screen.findByRole('button', { name: 'Record a raise' }))
+  answers['GET /api/employees/7'] = { status: 500, body: { error: 'Something went wrong.' } }
+  returnToWindow()
+
+  expect(await screen.findByText('Something went wrong.')).toBeTruthy()
+  expect(screen.getByRole('dialog')).toBeTruthy()
+})
+
+test('a raise that did not change is not called cancelled', async () => {
+  const same = { ...raise, entryId: 3, effectiveOn: '2026-01-01', countsAsRaise: false }
+  openAsha({ history: [start, raise, same] })
+
+  await screen.findByText('1 Jan 2026')
+  expect(screen.queryByText('Cancelled')).toBeNull()
+  expect(screen.getByText('+10%')).toBeTruthy()
+})
+
+test('a raise after the last day does not start', async () => {
+  const planned = { ...raise, entryId: 3, amountMinor: 400_000_000, effectiveOn: '2027-04-01' }
+  openAsha({ leftOn: '2027-01-31', history: [start, raise, planned] })
+
+  expect(await screen.findByText('Does not start, because the last day is earlier.')).toBeTruthy()
+  expect(screen.queryByText(/^Starts on/)).toBeNull()
+})
+
+test('for someone who left, the page says last salary', async () => {
+  openAsha({ leftOn: '2026-01-31' })
+
+  expect(plain(await screen.findByTestId('current-salary'))).toContain('Last salary')
+})
+
+test('the search box follows the address', async () => {
+  const everyone = { body: { total: 2, rows: [] } }
+  openApp('/employees', {
+    'GET /api/lists': { body: LISTS },
+    'GET /api/employees': everyone,
+    'GET /api/employees?search=rao': { body: { total: 0, rows: [] } },
+  })
+  const box = await screen.findByLabelText<HTMLInputElement>('Search by name')
+  await userEvent.type(box, 'rao')
+  expect(await screen.findByText('Nobody matches this search.')).toBeTruthy()
+  expect(box.value).toBe('rao')
+
+  await userEvent.click(screen.getByRole('link', { name: 'Employees' }))
+
+  await waitFor(() => expect(box.value).toBe(''))
+})
+
+test('a page after the last one says so', async () => {
+  openApp('/employees?page=999', {
+    'GET /api/lists': { body: LISTS },
+    'GET /api/employees?page=999': { body: { total: 51, rows: [] } },
+    'GET /api/employees': {
+      body: { total: 51, rows: [{ ...asha, amountMinor: 1, currency: 'INR' }] },
+    },
+  })
+  expect(await screen.findByText('This page is empty.')).toBeTruthy()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Go to the first page' }))
+
+  expect(await screen.findByRole('link', { name: 'Asha Rao' })).toBeTruthy()
+})
+
+test('after a change, the list never shows the old salary', async () => {
+  const rows = (amountMinor: number) => ({
+    body: { total: 1, rows: [{ ...asha, amountMinor, currency: 'INR' }] },
+  })
+  const { answers } = openApp('/employees', {
+    'GET /api/lists': { body: LISTS },
+    'GET /api/employees': rows(330_000_000),
+    'GET /api/employees/7': { body: asha },
+    'POST /api/employees/7/raises': { status: 201, body: asha },
+  })
+  await userEvent.click(await screen.findByRole('link', { name: 'Asha Rao' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Record a raise' }))
+  const form = await fillSalary('3500000', '2026-06-01', 'Yearly review')
+  await userEvent.click(form.getByRole('button', { name: 'Save raise' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  const slow = Promise.withResolvers<void>()
+  answers['GET /api/employees'] = { ...rows(350_000_000), after: slow.promise }
+
+  await userEvent.click(screen.getByRole('link', { name: 'Employees' }))
+
+  await screen.findByRole('heading', { name: 'Employees' })
+  expect(screen.queryByText(money('INR 33,00,000'))).toBeNull()
+  slow.resolve()
+  expect(await screen.findByText(money('INR 35,00,000'))).toBeTruthy()
+})
+
+test('closing a window puts the focus back on its button', async () => {
+  openAsha()
+  const button = await screen.findByRole('button', { name: 'Record a raise' })
+  await userEvent.click(button)
+  const form = within(await screen.findByRole('dialog'))
+
+  await userEvent.click(form.getAllByRole('button', { name: 'Close' })[1] as HTMLElement)
+
+  await waitFor(() => expect(document.activeElement).toBe(button))
 })
 
 test('after the session ended, login brings HR back to the same page', async () => {

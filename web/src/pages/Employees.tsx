@@ -12,6 +12,7 @@ import {
 } from '@mantine/core'
 import { useDebouncedCallback } from '@mantine/hooks'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api } from '../api.ts'
 import { ErrorMessage } from '../components/ErrorMessage.tsx'
@@ -42,10 +43,20 @@ export function Employees() {
       return next
     }, options)
   }
-  const search = useDebouncedCallback(
-    (value: string) => change('search', value, { replace: true }),
-    300,
-  )
+  const search = useDebouncedCallback((value: string) => {
+    lastSearch.current = value
+    change('search', value, { replace: true })
+  }, 300)
+
+  // Follow the address when something else changed it, such as Back. Do not disturb typing.
+  const inAddress = params.get('search') ?? ''
+  const [typed, setTyped] = useState(inAddress)
+  const lastSearch = useRef(inAddress)
+  useEffect(() => {
+    if (inAddress === lastSearch.current) return
+    lastSearch.current = inAddress
+    setTyped(inAddress)
+  }, [inAddress])
 
   const roles = Object.values(lists?.rolesByDepartment ?? {}).flat()
   const filters = [
@@ -68,8 +79,11 @@ export function Employees() {
         <TextInput
           type="search"
           label="Search by name"
-          defaultValue={params.get('search') ?? ''}
-          onChange={(event) => search(event.currentTarget.value)}
+          value={typed}
+          onChange={(event) => {
+            setTyped(event.currentTarget.value)
+            search(event.currentTarget.value)
+          }}
         />
         {filters.map(([name, label, options]) => (
           <NativeSelect
@@ -95,7 +109,7 @@ export function Employees() {
             {data.total === 1 ? '1 person' : `${data.total.toLocaleString('en')} people`}
           </Text>
           {data.rows.length === 0 ? (
-            <Text>Nobody matches this search.</Text>
+            <EmptyList total={data.total} toFirstPage={() => change('page', '')} />
           ) : (
             <Table.ScrollContainer minWidth={800}>
               <Table className="ledger" opacity={isPlaceholderData ? 0.6 : 1}>
@@ -143,5 +157,17 @@ export function Employees() {
         </>
       )}
     </Stack>
+  )
+}
+
+function EmptyList({ total, toFirstPage }: { total: number; toFirstPage: () => void }) {
+  if (total === 0) return <Text>Nobody matches this search.</Text>
+  return (
+    <Group>
+      <Text>This page is empty.</Text>
+      <Button variant="default" onClick={toFirstPage}>
+        Go to the first page
+      </Button>
+    </Group>
   )
 }

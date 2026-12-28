@@ -6,7 +6,7 @@ import { formatMoney, toMajor, toMinor } from '../money.ts'
 import { useSaveEmployee } from '../queries.ts'
 import { DetailsFields } from './DetailsFields.tsx'
 import { FormModal } from './FormModal.tsx'
-import { MoneyInput } from './MoneyInput.tsx'
+import { MoneyInput, type TypedAmount } from './MoneyInput.tsx'
 
 type FormProps = { employee: Employee; onClose: () => void }
 
@@ -17,7 +17,7 @@ export function SalaryForm({
   onClose,
 }: FormProps & { entry?: HistoryItem | undefined }) {
   const currency = employee.history[0]?.currency ?? 'USD'
-  const [amount, setAmount] = useState<number | ''>(
+  const [amount, setAmount] = useState<TypedAmount>(
     entry ? toMajor(entry.amountMinor, currency) : '',
   )
   const [effectiveOn, setEffectiveOn] = useState(entry?.effectiveOn ?? '')

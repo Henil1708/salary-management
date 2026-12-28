@@ -1,5 +1,5 @@
 import { Button, Group, Modal, Stack } from '@mantine/core'
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { ErrorMessage } from './ErrorMessage.tsx'
 
 type Props = {
@@ -12,13 +12,19 @@ type Props = {
   children: ReactNode
 }
 
-/** A window with a form. The save button is off while saving, so a double click saves once. */
+/** A window with a form. While saving, it cannot be sent again or closed. */
 export function FormModal(props: Props) {
   const { title, submitLabel, error, saving, onSubmit, onClose, children } = props
+  const [opener] = useState(() => document.activeElement)
+  useEffect(() => () => (opener as HTMLElement | null)?.focus(), [opener])
+
+  const close = () => {
+    if (!saving) onClose()
+  }
   return (
     <Modal
       opened
-      onClose={onClose}
+      onClose={close}
       title={title}
       styles={{ title: { fontWeight: 650 } }}
       closeButtonProps={{ 'aria-label': 'Close' }}
@@ -33,7 +39,7 @@ export function FormModal(props: Props) {
           {children}
           <ErrorMessage error={error} />
           <Group justify="flex-end">
-            <Button variant="default" onClick={onClose}>
+            <Button variant="default" disabled={saving} onClick={close}>
               Close
             </Button>
             <Button type="submit" loading={saving}>

@@ -20,7 +20,7 @@ export function useSaveSettings() {
   })
 }
 
-/** Saves a change to one employee, and refreshes every page that could show it. */
+/** Saves a change to one employee, and forgets every answer that could be old now. */
 export function useSaveEmployee<Input>(
   save: (input: Input) => Promise<Employee>,
   onSaved: (employee: Employee) => void,
@@ -28,9 +28,11 @@ export function useSaveEmployee<Input>(
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: save,
-    onSuccess: (employee) => {
-      queryClient.invalidateQueries({ queryKey: ['employees'] })
-      queryClient.invalidateQueries({ queryKey: ['insights'] })
+    onSuccess: async (employee) => {
+      // An older answer that is still on its way must not replace what was just saved.
+      await queryClient.cancelQueries({ queryKey: ['employee', String(employee.id)] })
+      queryClient.removeQueries({ queryKey: ['employees'] })
+      queryClient.removeQueries({ queryKey: ['insights'] })
       queryClient.setQueryData(['employee', String(employee.id)], employee)
       onSaved(employee)
     },
