@@ -130,7 +130,10 @@ Every route except login and health needs a login. Errors have one shape: `{ "er
 - One HR account. The password hash comes from an environment variable, never from the repository.
 - The session is a signed, HTTP-only, secure, same-site cookie that ends after 8 hours.
 - At most 10 wrong passwords a minute, counted in total. The server cannot trust the visitor's
-  address behind the proxy. A stranger can block login for a minute, but not for good.
+  address behind the proxy.
+  **Known limit:** a stranger who keeps sending wrong passwords can keep login blocked for as long
+  as they continue. People who are already logged in are not affected. We accept this for a demo with
+  invented data. A real company would use its own single sign-on instead.
 - Reviewers get the demo password in the email to Incubyte, not in the repository. All data is invented.
 - All input is checked at the API. All SQL uses parameters.
 
