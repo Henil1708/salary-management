@@ -20,7 +20,12 @@ import {
 import { addEntry, getEntries, getEntry } from '../store/salary-entries.ts'
 import { today } from '../today.ts'
 
-const text = (max: number) => z.string().trim().min(1).max(max)
+const text = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .regex(/[\p{L}\p{N}]/u, 'Write at least one letter or number')
 const day = z.iso
   .date()
   .refine((date) => date >= '1950-01-01' && date <= '2100-12-31', 'Choose a date from 1950 to 2100')
@@ -124,7 +129,7 @@ function describe(db: Database, id: number) {
     ...employee,
     joinedOn: timeline[0]?.effectiveOn,
     today: date,
-    currentSalary: currentSalary(timeline, date) ?? null,
+    currentSalary: currentSalary(timeline, date, employee.leftOn) ?? null,
     history: timeline,
   }
 }

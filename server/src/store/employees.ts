@@ -121,8 +121,8 @@ export function listEmployees(
     .all({ ...values, offset: (filter.page - 1) * PAGE_SIZE })
 
   const rows = people.map((person) => {
-    const day = person.leftOn && person.leftOn < today ? person.leftOn : today
-    const salary = currentSalary(buildTimeline(getEntries(db, person.id)), day)
+    const timeline = buildTimeline(getEntries(db, person.id))
+    const salary = currentSalary(timeline, today, person.leftOn)
     return {
       ...person,
       amountMinor: salary?.amountMinor ?? null,
