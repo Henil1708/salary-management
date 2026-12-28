@@ -5,6 +5,8 @@
 }
 
 body {
+  /* Dark enough to read, unlike the usual red. */
+  --mantine-color-error: #b02525;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -147,6 +149,8 @@ body {
   height: 0.75rem;
   border-radius: 0 4px 4px 0;
   background: var(--mantine-color-ledger-6);
+}
+
 /* The usual grey is too light to read easily. */
 .mantine-InputWrapper-description {
   color: var(--ink);

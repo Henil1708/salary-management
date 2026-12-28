@@ -9,13 +9,15 @@ import { useFairPay } from '../queries.ts'
 
 export function FairPay() {
   const { data, error } = useFairPay()
-  if (error) return <ErrorMessage error={error} />
-  if (!data) return <Loader aria-label="Loading" />
+  if (!data) {
+    return error ? <ErrorMessage error={error} /> : <Loader aria-label="Loading" />
+  }
 
   const { flagged, limitPercent, compared, notCompared } = data
   return (
     <Stack>
       <Title order={1}>Fair pay</Title>
+      <ErrorMessage error={error} />
       <Text maw="42rem">
         We compare people with the same role, level and country. This page lists everyone who is
         paid more than {limitPercent}% above or below the middle salary of their group.

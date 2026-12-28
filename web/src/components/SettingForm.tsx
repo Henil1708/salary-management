@@ -14,29 +14,41 @@ type Props = {
 
 export function SettingForm({ setting, label, submitLabel, max, current }: Props) {
   const [value, setValue] = useState<number | string>(current)
+  const [known, setKnown] = useState(current)
+  if (current !== known) {
+    // The setting was changed, here or somewhere else.
+    setKnown(current)
+    setValue(current)
+  }
+  const amount = Number(value)
+  const fits = value !== '' && Number.isInteger(amount) && amount >= 1 && amount <= max
+  const problem = fits ? '' : `Please type a whole number from 1 to ${max}.`
   const save = useSaveSettings()
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault()
-        const changes: Partial<Settings> = { [setting]: Number(value) }
+        const changes: Partial<Settings> = { [setting]: amount }
         save.mutate(changes)
       }}
     >
       <Stack gap="xs" align="flex-start">
-        <Group align="flex-end">
+        <Group align="flex-start">
           <NumberInput
+            // The browser does not send the form while there is a problem.
+            ref={(input) => input?.setCustomValidity(problem)}
+            error={problem}
             label={label}
             required
             withAsterisk={false}
             min={1}
             max={max}
-            allowDecimal={false}
-            w="10rem"
+            clampBehavior="none"
+            w="12rem"
             value={value}
             onChange={setValue}
           />
-          <Button type="submit" variant="default" loading={save.isPending}>
+          <Button type="submit" variant="default" mt="1.6rem" loading={save.isPending}>
             {submitLabel}
           </Button>
         </Group>

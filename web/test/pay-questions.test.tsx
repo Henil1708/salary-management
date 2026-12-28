@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import { type Answer, LISTS, openApp } from './app.tsx'
@@ -46,6 +46,9 @@ test('fair pay lists the person, the group and the gap, and who was not compared
   expect(text).toContain('INR 18,00,000')
   expect(text).toContain('INR 30,00,000')
   expect(text).toContain('40% below')
+  const dot = (await row('Meera Kulkarni')).querySelector<HTMLElement>('.gap-dot')
+  expect(dot?.className).toContain('below')
+  expect(Number.parseFloat(dot?.style.left ?? '')).toBeLessThan(50)
   expect(screen.getByText(/94 people were not compared/)).toBeTruthy()
 })
 
@@ -195,4 +198,139 @@ test('when the session ends during three calls, login still says so', async () =
   })
 
   expect(await screen.findByText(/session has ended/)).toBeTruthy()
+})
+
+const patched = (fetch: ReturnType<typeof openApp>['fetch']) =>
+  fetch.mock.calls.filter((call) => call[1]?.method === 'PATCH').map((call) => call[1]?.body)
+
+test.each(['17.5', '500', '0', '-5'])('a limit of %s is refused, not changed', async (typed) => {
+  const { fetch } = openApp('/fair-pay', {
+    ...lists,
+    'GET /api/insights/fair-pay': { body: fairPay },
+  })
+  const field = await screen.findByLabelText<HTMLInputElement>('Limit in percent')
+
+  await userEvent.clear(field)
+  await userEvent.type(field, typed)
+  await userEvent.click(screen.getByRole('button', { name: 'Save limit' }))
+
+  expect(screen.getByText('Please type a whole number from 1 to 100.')).toBeTruthy()
+  expect(field.value).toBe(typed)
+  expect(patched(fetch)).toEqual([])
+})
+
+test('the months are saved as months', async () => {
+  const { fetch } = openApp('/no-raise', {
+    ...lists,
+    'GET /api/insights/no-raise': { body: noRaise },
+    'PATCH /api/settings': { body: {} },
+  })
+  const field = await screen.findByLabelText('Months without a raise')
+  await userEvent.clear(field)
+  await userEvent.type(field, '24')
+  await userEvent.click(screen.getByRole('button', { name: 'Save months' }))
+
+  await waitFor(() => expect(patched(fetch)).toEqual([JSON.stringify({ noRaiseMonths: 24 })]))
+})
+
+test('the field follows a limit that was changed somewhere else', async () => {
+  const { answers } = openApp('/fair-pay', {
+    ...lists,
+    'GET /api/insights/fair-pay': { body: fairPay },
+  })
+  const field = await screen.findByLabelText<HTMLInputElement>('Limit in percent')
+  answers['GET /api/insights/fair-pay'] = { body: { ...fairPay, limitPercent: 30 } }
+  act(() => window.dispatchEvent(new Event('visibilitychange')))
+
+  await waitFor(() => expect(field.value).toBe('30'))
+})
+
+test('a shorter list goes back to its last page', async () => {
+  const people = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({ ...fairPay.flagged[0], id: i, name: `Person ${i}` }))
+  const { answers } = openApp('/fair-pay', {
+    ...lists,
+    'GET /api/insights/fair-pay': { body: { ...fairPay, flagged: people(51) } },
+    'PATCH /api/settings': { body: {} },
+  })
+  await row('Person 0')
+  await userEvent.click(screen.getByRole('button', { name: 'next page' }))
+  answers['GET /api/insights/fair-pay'] = { body: { ...fairPay, flagged: people(3) } }
+
+  await userEvent.click(screen.getByRole('button', { name: 'Save limit' }))
+
+  expect(await row('Person 2')).toBeTruthy()
+})
+
+test('departments have their own table, and bars compare with the largest', async () => {
+  openApp('/cost', { ...lists, 'GET /api/insights/cost': { body: cost } })
+
+  const departments = within(await screen.findByRole('table', { name: 'By department' }))
+  expect(plain(departments.getByRole('row', { name: /Engineering/ }))).toMatch(/18.*USD 900,000/)
+  const india = screen.getByRole('row', { name: /India/ })
+  expect(india.querySelector<HTMLElement>('.cost-bar')?.style.width).toBe('50%')
+})
+
+test('total cost says when nobody is paid', async () => {
+  openApp('/cost', {
+    ...lists,
+    'GET /api/insights/cost': { body: { ...cost, totalMinor: 0, byCountry: [], byDepartment: [] } },
+  })
+
+  expect(await screen.findByText('Nobody is paid today.')).toBeTruthy()
+  expect(screen.queryByRole('table')).toBeNull()
+})
+
+test('a currency that could not be saved shows why, and keeps the focus', async () => {
+  const slow = Promise.withResolvers<void>()
+  openApp('/cost', {
+    ...lists,
+    'GET /api/insights/cost': { body: cost },
+    'PATCH /api/settings': {
+      status: 500,
+      body: { error: 'Something went wrong.' },
+      after: slow.promise,
+    },
+  })
+  const eur = await screen.findByRole<HTMLInputElement>('radio', { name: 'EUR' })
+
+  await userEvent.click(eur)
+  expect(eur.disabled).toBe(false)
+  slow.resolve()
+
+  expect(await screen.findByText('Something went wrong.')).toBeTruthy()
+  expect(document.activeElement).toBe(eur)
+})
+
+test('a limit of one month is written as one month', async () => {
+  openApp('/no-raise', {
+    ...lists,
+    'GET /api/insights/no-raise': { body: { months: 1, people: [] } },
+  })
+
+  expect(await screen.findByText('Nobody has waited 1 month or more.')).toBeTruthy()
+})
+
+test('the overview uses the limit from the settings', async () => {
+  openApp('/', {
+    ...lists,
+    'GET /api/insights/fair-pay': { body: { ...fairPay, limitPercent: 35 } },
+    'GET /api/insights/cost': { body: cost },
+    'GET /api/insights/no-raise': { body: noRaise },
+  })
+
+  expect(await screen.findByText(/more than 35% above/)).toBeTruthy()
+})
+
+test('a failed refresh keeps the answer on the page', async () => {
+  const { answers } = openApp('/fair-pay', {
+    ...lists,
+    'GET /api/insights/fair-pay': { body: fairPay },
+  })
+  await row('Meera Kulkarni')
+  answers['GET /api/insights/fair-pay'] = { status: 500, body: { error: 'Something went wrong.' } }
+  act(() => window.dispatchEvent(new Event('visibilitychange')))
+
+  expect(await screen.findByText('Something went wrong.')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Meera Kulkarni' })).toBeTruthy()
 })

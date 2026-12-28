@@ -8,20 +8,24 @@ import { useCost, useSaveSettings } from '../queries.ts'
 export function TotalCost() {
   const { data, error } = useCost()
   const save = useSaveSettings()
-  if (error) return <ErrorMessage error={error} />
-  if (!data) return <Loader aria-label="Loading" />
+  if (!data) {
+    return error ? <ErrorMessage error={error} /> : <Loader aria-label="Loading" />
+  }
 
   const { currency, totalMinor } = data
   return (
     <Stack gap="xl">
       <Stack align="flex-start">
         <Title order={1}>Total cost</Title>
+        <ErrorMessage error={error} />
         <SegmentedControl
           aria-label="Currency"
           data={['USD', 'EUR', 'INR']}
           value={save.isPending ? save.variables.totalsCurrency : currency}
-          disabled={save.isPending}
-          onChange={(totalsCurrency) => save.mutate({ totalsCurrency })}
+          onChange={(totalsCurrency) => {
+            // Not disabled while saving, because that would lose the keyboard focus.
+            if (!save.isPending) save.mutate({ totalsCurrency })
+          }}
         />
         <ErrorMessage error={save.error} />
         <div>
@@ -32,13 +36,24 @@ export function TotalCost() {
           <Text>Converted with fixed rates from {formatDate(data.asOf)}.</Text>
         </div>
       </Stack>
-      <CostTable title="By country" rows={data.byCountry} total={totalMinor} currency={currency} />
-      <CostTable
-        title="By department"
-        rows={data.byDepartment}
-        total={totalMinor}
-        currency={currency}
-      />
+      {data.byCountry.length === 0 ? (
+        <Text>Nobody is paid today.</Text>
+      ) : (
+        <>
+          <CostTable
+            title="By country"
+            rows={data.byCountry}
+            total={totalMinor}
+            currency={currency}
+          />
+          <CostTable
+            title="By department"
+            rows={data.byDepartment}
+            total={totalMinor}
+            currency={currency}
+          />
+        </>
+      )}
     </Stack>
   )
 }

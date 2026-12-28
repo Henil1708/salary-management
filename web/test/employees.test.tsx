@@ -519,3 +519,28 @@ test('after the session ended, login brings HR back to the same page', async () 
     'rao',
   )
 })
+
+test('after a raise, the pay answers never show the old list', async () => {
+  const slow = Promise.withResolvers<void>()
+  const waiting = { ...asha, amountMinor: 330_000_000, currency: 'INR', monthsWaited: 20 }
+  const { answers } = openApp('/no-raise', {
+    'GET /api/lists': { body: LISTS },
+    'GET /api/insights/no-raise': {
+      body: { months: 18, people: [{ ...waiting, waitingSince: '2025-01-01' }] },
+    },
+    'GET /api/employees/7': { body: asha },
+    'POST /api/employees/7/raises': { status: 201, body: asha },
+  })
+  await userEvent.click(await screen.findByRole('link', { name: 'Asha Rao' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Record a raise' }))
+  const form = await fillSalary('3500000', '2026-06-01', 'Yearly review')
+  await userEvent.click(form.getByRole('button', { name: 'Save raise' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  answers['GET /api/insights/no-raise'] = { body: { months: 18, people: [] }, after: slow.promise }
+
+  await userEvent.click(screen.getByRole('link', { name: 'No raise' }))
+  expect(screen.queryByRole('link', { name: 'Asha Rao' })).toBeNull()
+  slow.resolve()
+
+  expect(await screen.findByText('Nobody has waited 18 months or more.')).toBeTruthy()
+})

@@ -3,20 +3,22 @@ import { ErrorMessage } from '../components/ErrorMessage.tsx'
 import { PeopleTable } from '../components/PeopleTable.tsx'
 import { SettingForm } from '../components/SettingForm.tsx'
 import { formatDate } from '../dates.ts'
-import { countPeople } from '../numbers.ts'
+import { countMonths, countPeople } from '../numbers.ts'
 import { useNoRaise } from '../queries.ts'
 
 export function NoRaise() {
   const { data, error } = useNoRaise()
-  if (error) return <ErrorMessage error={error} />
-  if (!data) return <Loader aria-label="Loading" />
+  if (!data) {
+    return error ? <ErrorMessage error={error} /> : <Loader aria-label="Loading" />
+  }
 
   const { months, people } = data
   return (
     <Stack>
       <Title order={1}>No raise</Title>
+      <ErrorMessage error={error} />
       <Text maw="42rem">
-        This page lists everyone whose last raise was {months} months ago or more. For people
+        This page lists everyone whose last raise was {countMonths(months)} ago or more. For people
         without a raise, we count from the day they joined.
       </Text>
       <SettingForm
@@ -27,7 +29,7 @@ export function NoRaise() {
         current={months}
       />
       {people.length === 0 ? (
-        <Text>Nobody has waited {months} months or more.</Text>
+        <Text>Nobody has waited {countMonths(months)} or more.</Text>
       ) : (
         <>
           <Text>
@@ -37,7 +39,7 @@ export function NoRaise() {
             people={people}
             columns={[
               { title: 'Waiting since', show: (person) => formatDate(person.waitingSince) },
-              { title: 'Waited', right: true, show: (person) => `${person.monthsWaited} months` },
+              { title: 'Waited', right: true, show: (person) => countMonths(person.monthsWaited) },
             ]}
           />
         </>
