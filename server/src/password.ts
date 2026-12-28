@@ -1,6 +1,8 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 
+export const MAX_PASSWORD_LENGTH = 200
+
 const derive = promisify<string, Buffer, number, Buffer>(scrypt)
 
 /** Returns "salt.hash", which is safe to put in an environment file. */

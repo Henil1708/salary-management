@@ -6,7 +6,7 @@ const HOUR = 60 * 60 * 1000
 
 let app: FastifyInstance
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-06-15T10:00:00Z') })
+  vi.useFakeTimers({ toFake: ['Date', 'performance'], now: new Date('2026-06-15T10:00:00Z') })
   app = testApp()
   app.get('/api/private', () => ({ secret: true }))
 })
@@ -76,6 +76,15 @@ describe('too many wrong passwords', () => {
     expect(tries.filter((r) => r.statusCode === 429)).toHaveLength(5)
   })
 
+  test('a computer clock that jumps back does not make the wait longer', async () => {
+    for (let i = 0; i < 10; i++) await login(app, 'wrong')
+
+    vi.advanceTimersByTime(60_000)
+    vi.setSystemTime(new Date('2026-06-15T09:00:00Z'))
+
+    expect((await login(app)).statusCode).toBe(204)
+  })
+
   test('right passwords are not counted', async () => {
     for (let i = 0; i < 12; i++) expect((await login(app)).statusCode).toBe(204)
   })
@@ -95,6 +104,12 @@ describe('session', () => {
 
     expect((await open(`${later}.${signature}`)).statusCode).toBe(401)
     expect((await open(String(later))).statusCode).toBe(401)
+  })
+
+  test('a signed cookie without a time is refused', async () => {
+    await app.ready()
+
+    expect((await open(app.signCookie('abc'))).statusCode).toBe(401)
   })
 
   test('ends after 8 hours', async () => {

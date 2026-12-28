@@ -1,7 +1,7 @@
 import cookie from '@fastify/cookie'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import { checkPassword } from '../password.ts'
+import { checkPassword, MAX_PASSWORD_LENGTH } from '../password.ts'
 
 declare module 'fastify' {
   interface FastifyContextConfig {
@@ -14,7 +14,7 @@ const SESSION_SECONDS = 8 * 60 * 60
 const MAX_WRONG = 10
 const MINUTE = 60_000
 
-const loginBody = z.object({ password: z.string().max(200) })
+const loginBody = z.object({ password: z.string().max(MAX_PASSWORD_LENGTH) })
 
 export type AuthOptions = { passwordHash: string; cookieSecret: string }
 
@@ -25,7 +25,7 @@ export function addAuth(app: FastifyInstance, { passwordHash, cookieSecret }: Au
   app.addHook('onRequest', async (request, reply) => {
     if (request.routeOptions.config.public || request.is404) return
     const session = request.unsignCookie(request.cookies.session ?? '')
-    if (!session.valid || Number(session.value) <= Date.now()) {
+    if (!session.valid || !(Number(session.value) > Date.now())) {
       return reply.code(401).send({ error: 'Please log in.' })
     }
   })
@@ -36,7 +36,8 @@ export function addAuth(app: FastifyInstance, { passwordHash, cookieSecret }: Au
   app.post('/api/login', { config: { public: true } }, async (request, reply) => {
     const { password } = loginBody.parse(request.body)
 
-    const now = Date.now()
+    // Unlike Date.now(), this never jumps back when the computer's clock is corrected.
+    const now = performance.now()
     wrongTries = wrongTries.filter((time) => time > now - MINUTE)
     if (wrongTries.length >= MAX_WRONG) {
       return reply.code(429).send({ error: 'Too many wrong passwords. Please wait a minute.' })
@@ -49,7 +50,7 @@ export function addAuth(app: FastifyInstance, { passwordHash, cookieSecret }: Au
     wrongTries.splice(wrongTries.indexOf(now), 1)
 
     return reply
-      .setCookie('session', String(now + SESSION_SECONDS * 1000), {
+      .setCookie('session', String(Date.now() + SESSION_SECONDS * 1000), {
         signed: true,
         httpOnly: true,
         secure: true,
