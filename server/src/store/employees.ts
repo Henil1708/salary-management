@@ -44,6 +44,12 @@ export type EmployeeRow = Employee & { amountMinor: number | null; currency: str
 const EMPLOYEE_COLUMNS = `
   e.id, e.name, e.country_code AS countryCode, e.department, e.role, e.level, e.left_on AS leftOn`
 
+export type Country = { code: string; name: string; currency: string }
+
+export function getCountries(db: Database): Country[] {
+  return db.prepare<[], Country>('SELECT code, name, currency FROM countries ORDER BY name').all()
+}
+
 export function createEmployee(db: Database, input: NewEmployee): number {
   return db.transaction(() => {
     const result = db

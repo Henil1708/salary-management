@@ -106,6 +106,7 @@ Every route except login and health needs a login. Errors have one shape: `{ "er
 | -------------------------------------------------- | ---------------------------------------------------------- |
 | `POST /api/login`, `POST /api/logout`              | Start and end a session                                    |
 | `GET /api/health`                                  | Is the server and database up?                             |
+| `GET /api/lists`                                   | Countries, departments, roles and levels for the forms     |
 | `GET /api/employees`                               | Search by name, filters, show people who left, 50 per page |
 | `POST /api/employees`                              | Add an employee with a starting salary                     |
 | `GET /api/employees/:id`                           | Details and full salary history                            |

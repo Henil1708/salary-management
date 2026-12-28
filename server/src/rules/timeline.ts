@@ -18,6 +18,7 @@ export type TimelineItem = {
   amountMinor: number
   currency: string
   effectiveOn: string
+  reason: string
   countsAsRaise: boolean
   lowerThanBefore: boolean
   replaced: SalaryEntry[]
@@ -50,6 +51,7 @@ export function buildTimeline(entries: SalaryEntry[]): TimelineItem[] {
       amountMinor: newest.amountMinor,
       currency: newest.currency,
       effectiveOn: newest.effectiveOn,
+      reason: newest.reason,
       countsAsRaise: newest.amountMinor > before,
       lowerThanBefore: newest.amountMinor < before,
       replaced,
@@ -67,6 +69,15 @@ export function lastRaiseOrStart(timeline: TimelineItem[], today: string): strin
   const since = raise ?? timeline[0]
   if (!since) throw new Error('An employee must have a start entry')
   return since.effectiveOn
+}
+
+/** Returns why a leaving date is refused, or null when it is allowed. */
+export function checkLeavingDate(timeline: TimelineItem[], leftOn: string): string | null {
+  const joinedOn = timeline[0]?.effectiveOn
+  if (joinedOn && leftOn < joinedOn) {
+    return `The leaving date cannot be earlier, because this person joined on ${joinedOn}.`
+  }
+  return null
 }
 
 /** Returns why a raise is refused, or null when it is allowed. */

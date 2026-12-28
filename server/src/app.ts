@@ -1,7 +1,8 @@
 import type { Database } from 'better-sqlite3'
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify'
-import { ZodError, z } from 'zod'
+import { ZodError } from 'zod'
 import { type AuthOptions, addAuth } from './routes/auth.ts'
+import { addEmployeeRoutes } from './routes/employees.ts'
 
 type AppOptions = AuthOptions & { db: Database; logger?: boolean }
 
@@ -13,7 +14,8 @@ export function buildApp({ db, logger = false, ...auth }: AppOptions): FastifyIn
 
   app.setErrorHandler<FastifyError | ZodError>((error, request, reply) => {
     if (error instanceof ZodError) {
-      return reply.code(400).send({ error: z.prettifyError(error) })
+      const problems = error.issues.map(({ path, message }) => [...path, message].join(': '))
+      return reply.code(400).send({ error: problems.join('. ') })
     }
     const status = error.statusCode ?? 500
     if (status < 500) return reply.code(status).send({ error: error.message })
@@ -22,6 +24,7 @@ export function buildApp({ db, logger = false, ...auth }: AppOptions): FastifyIn
   })
 
   addAuth(app, auth)
+  addEmployeeRoutes(app, db)
 
   app.get('/api/health', { config: { public: true } }, (request, reply) => {
     try {
