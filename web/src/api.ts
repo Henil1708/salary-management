@@ -61,7 +61,10 @@ async function call<T>(method: string, path: string, body?: object): Promise<T> 
   // When the server is off, the proxy answers with a page that is not JSON.
   const answer = await response.json().catch(() => null)
   if (!answer) throw notAvailable()
-  if (!response.ok) throw new ApiError(response.status, answer.error)
+  if (!response.ok) {
+    if (typeof answer.error !== 'string') throw notAvailable()
+    throw new ApiError(response.status, answer.error)
+  }
   return answer
 }
 

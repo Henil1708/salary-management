@@ -48,11 +48,14 @@ function useSessionAwareClient(): QueryClient {
       if (!(error instanceof ApiError) || error.status !== 401) return
       if (location.pathname === '/login') return
       const state: LoginState = {
-        from: location.pathname + location.search,
+        // Two slashes at the start would mean another website.
+        from: location.pathname.replace(/^\/+/, '/') + location.search,
         sessionEnded: client.getQueryData(['lists']) !== undefined,
       }
       client.clear()
       navigate('/login', { state, replace: true })
+      // The page changes a moment later. A second call that fails now must not overwrite the message.
+      current.location = { ...location, pathname: '/login' }
     }
     const client: QueryClient = new QueryClient({
       queryCache: new QueryCache({ onError }),

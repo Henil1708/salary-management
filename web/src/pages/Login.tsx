@@ -13,6 +13,8 @@ export function Login() {
   const state = useLocation().state as LoginState
   const login = useMutation({
     mutationFn: api.login,
+    // Do not keep the typed password in memory.
+    gcTime: 0,
     onSuccess: () => navigate(state?.from ?? '/', { replace: true }),
   })
 
