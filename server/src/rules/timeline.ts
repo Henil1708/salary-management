@@ -78,6 +78,9 @@ export function checkRaise(
   const newest = timeline.at(-1)
   if (!newest) throw new Error('An employee must have a start entry')
 
+  if (leftOn && leftOn <= newest.effectiveOn) {
+    return `This person leaves on ${leftOn}, so no new raise is possible.`
+  }
   if (raise.effectiveOn <= newest.effectiveOn) {
     return `The raise must start after ${newest.effectiveOn}, the date of the newest entry.`
   }
@@ -94,6 +97,7 @@ export function checkRaise(
 export function checkCorrection(
   timeline: TimelineItem[],
   fix: Change & { entryId: number },
+  leftOn: string | null,
 ): string | null {
   const index = timeline.findIndex((item) => item.entryId === fix.entryId)
   const item = timeline[index]
@@ -103,12 +107,23 @@ export function checkCorrection(
     return 'This correction changes nothing.'
   }
 
+  const next = timeline[index + 1]
+  const nextWasCancelled = next?.amountMinor === item.amountMinor
+  if (nextWasCancelled && fix.amountMinor !== item.amountMinor) {
+    // Otherwise the cancelled raise would become a real raise or a pay cut.
+    return `The raise on ${next.effectiveOn} was cancelled at this salary. Correct that raise to the new amount first.`
+  }
+
+  if (leftOn && fix.effectiveOn !== item.effectiveOn && fix.effectiveOn > leftOn) {
+    return `The date cannot be after this person leaves on ${leftOn}.`
+  }
+
   const after = timeline[index - 1]?.effectiveOn
-  const before = timeline[index + 1]?.effectiveOn
+  const before = next?.effectiveOn
   const tooEarly = after !== undefined && fix.effectiveOn <= after
   const tooLate = before !== undefined && fix.effectiveOn >= before
   if (!tooEarly && !tooLate) return null
 
-  if (after && before) return `The date must stay between ${after} and ${before}.`
+  if (after && before) return `The date must be after ${after} and before ${before}.`
   return after ? `The date must be after ${after}.` : `The date must be before ${before}.`
 }
