@@ -18,14 +18,7 @@
       "label": "What HR sees"
     }
   ],
-  "mainPath": [
-    "cur",
-    "group",
-    "size",
-    "mid",
-    "gap",
-    "flag"
-  ],
+  "mainPath": ["cur", "group", "size", "mid", "gap", "flag"],
   "nodes": [
     {
       "id": "cur",

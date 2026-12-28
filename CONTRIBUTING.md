@@ -2,15 +2,15 @@
 
 ## Branches
 
-| Branch | Purpose | Starts from | Merges into |
-|---|---|---|---|
-| `main` | What is live | | |
-| `develop` | Finished work, ready for the next release | `main` | `main` |
-| `feat/<issue>-<name>` | A new feature | `develop` | `develop` |
-| `bug/<issue>-<name>` | A bug fix | `develop` | `develop` |
-| `docs/<issue>-<name>` | Documents only | `develop` | `develop` |
-| `chore/<issue>-<name>` | Tools, setup and deployment | `develop` | `develop` |
-| `hotfix/<issue>-<name>` | An urgent fix for the live app | `main` | `main` and `develop` |
+| Branch                  | Purpose                                   | Starts from | Merges into          |
+| ----------------------- | ----------------------------------------- | ----------- | -------------------- |
+| `main`                  | What is live                              |             |                      |
+| `develop`               | Finished work, ready for the next release | `main`      | `main`               |
+| `feat/<issue>-<name>`   | A new feature                             | `develop`   | `develop`            |
+| `bug/<issue>-<name>`    | A bug fix                                 | `develop`   | `develop`            |
+| `docs/<issue>-<name>`   | Documents only                            | `develop`   | `develop`            |
+| `chore/<issue>-<name>`  | Tools, setup and deployment               | `develop`   | `develop`            |
+| `hotfix/<issue>-<name>` | An urgent fix for the live app            | `main`      | `main` and `develop` |
 
 Example: `feat/12-employee-search`
 

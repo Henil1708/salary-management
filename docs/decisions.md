@@ -23,11 +23,11 @@ org pays people", but does not say which questions.
 
 **Not chosen**
 
-| Question | Reason given in the proposal |
-|---|---|
+| Question              | Reason given in the proposal                                       |
+| --------------------- | ------------------------------------------------------------------ |
 | Normal pay for a role | Uses the same peer groups as fair pay, so it is cheap to add later |
-| Gender pay gap | Important, but a careless version gives misleading answers |
-| Cost of a raise | Planning, not understanding current pay. A good next step |
+| Gender pay gap        | Important, but a careless version gives misleading answers         |
+| Cost of a raise       | Planning, not understanding current pay. A good next step          |
 
 **What would change this.** An answer from Incubyte that asks for a different question.
 
@@ -48,9 +48,9 @@ A flag means "please check", not "this salary is wrong".
 
 **Not chosen**
 
-| Option | Reason given in the proposal |
-|---|---|
-| Fixed 10% | Long list with many normal salaries in it |
+| Option    | Reason given in the proposal                       |
+| --------- | -------------------------------------------------- |
+| Fixed 10% | Long list with many normal salaries in it          |
 | Fixed 20% | Shorter list, but the same limit for every company |
 
 **What would change this.** Different roles or countries needing their own limits.
@@ -73,9 +73,9 @@ The number 5 is Claude's suggestion, not an official rule. Henil did not change 
 
 **Not chosen**
 
-| Option | Reason given in the proposal |
-|---|---|
-| Compare anyway | Gives wrong warnings |
+| Option                       | Reason given in the proposal                          |
+| ---------------------------- | ----------------------------------------------------- |
+| Compare anyway               | Gives wrong warnings                                  |
 | Compare with other countries | Pay in different countries is normally very different |
 
 **Cost we accept.** Some employees are not checked, so the app must say so clearly.
@@ -99,10 +99,10 @@ change the number. That part came with Claude's proposal, and Henil did not obje
 
 **Not chosen**
 
-| Option | Reason given in the proposal |
-|---|---|
+| Option    | Reason given in the proposal                                         |
+| --------- | -------------------------------------------------------------------- |
 | 12 months | A raise that is a few weeks late already puts the person on the list |
-| 24 months | HR may find out too late, when the person is already leaving |
+| 24 months | HR may find out too late, when the person is already leaving         |
 
 **What would change this.** A company that does not review pay once a year.
 
@@ -123,10 +123,10 @@ Henil accepted this without adding another reason.
 
 **Not chosen**
 
-| Option | Reason given in the proposal |
-|---|---|
+| Option              | Reason given in the proposal                            |
+| ------------------- | ------------------------------------------------------- |
 | Edit the old number | Nobody can see that there was a mistake or who fixed it |
-| Delete and retype | The mistake is hidden |
+| Delete and retype   | The mistake is hidden                                   |
 
 **Cost we accept.** The history gets a little longer.
 
@@ -150,11 +150,11 @@ disk. A Cloudflare tunnel gives it a public address without opening the server t
 
 **Not chosen**
 
-| Option | Reason |
-|---|---|
-| Paid server with a disk | Works, but costs money for something Henil already has |
-| Vercel with an online database | More parts, and not SQLite |
-| Free server without a disk | Changes are lost when it restarts |
+| Option                         | Reason                                                 |
+| ------------------------------ | ------------------------------------------------------ |
+| Paid server with a disk        | Works, but costs money for something Henil already has |
+| Vercel with an online database | More parts, and not SQLite                             |
+| Free server without a disk     | Changes are lost when it restarts                      |
 
 **Cost we accept.** If the power, internet or computer goes down, so does the app.
 It has gone down after a reboot before (2026-11-26). The video demo is the backup.
@@ -177,11 +177,11 @@ computer's name. Henil accepted this without adding another reason.
 
 **Not chosen**
 
-| Option | Reason |
-|---|---|
-| Subdomain of an existing domain | Henil did not want this project on either domain |
-| Cloudflare quick link | The address changes on every start, and Cloudflare says it is for testing |
-| New domain | A yearly cost for a nicer address |
+| Option                          | Reason                                                                    |
+| ------------------------------- | ------------------------------------------------------------------------- |
+| Subdomain of an existing domain | Henil did not want this project on either domain                          |
+| Cloudflare quick link           | The address changes on every start, and Cloudflare says it is for testing |
+| New domain                      | A yearly cost for a nicer address                                         |
 
 **Cost we accept.** A plain-looking address, and a speed limit that Tailscale does not publish.
 
@@ -204,10 +204,10 @@ The rules are in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 **Not chosen**
 
-| Option | Reason |
-|---|---|
-| Everything on `main` | Less to manage, but no review step and no trace per feature |
-| Squash merges | A shorter history, but it hides the small commits the brief asks for |
+| Option               | Reason                                                               |
+| -------------------- | -------------------------------------------------------------------- |
+| Everything on `main` | Less to manage, but no review step and no trace per feature          |
+| Squash merges        | A shorter history, but it hides the small commits the brief asks for |
 
 **Cost we accept.** More steps than one developer strictly needs.
 
@@ -232,11 +232,11 @@ server is off.
 
 **Not chosen**
 
-| Option | Reason |
-|---|---|
-| Everything on the server | One deployment, but a plain address and nothing opens when the server is off |
-| Next.js | Backend and screen code mix more easily, and it brings features we do not need |
-| NestJS | Many extra files for a small app |
+| Option                   | Reason                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------ |
+| Everything on the server | One deployment, but a plain address and nothing opens when the server is off   |
+| Next.js                  | Backend and screen code mix more easily, and it brings features we do not need |
+| NestJS                   | Many extra files for a small app                                               |
 
 **Cost we accept.** Two deployments, and one extra step for every request.
 
@@ -260,10 +260,10 @@ employee list has a filter to show or hide people who left.
 
 **Not chosen**
 
-| Option | Reason given in the proposal |
-|---|---|
-| Delete the person | The salary history is lost |
-| Do nothing | The total cost is wrong |
+| Option            | Reason given in the proposal |
+| ----------------- | ---------------------------- |
+| Delete the person | The salary history is lost   |
+| Do nothing        | The total cost is wrong      |
 
 **What would change this.** A legal duty to erase a former employee's data.
 
@@ -284,10 +284,10 @@ and starts as US dollars. Exchange rates stay fixed.
 
 **Not chosen**
 
-| Option | Reason given in the proposal |
-|---|---|
-| US dollars only | Simplest, but ACME may not be a US company |
-| Indian rupees only | The brief does not say ACME is Indian |
+| Option             | Reason given in the proposal               |
+| ------------------ | ------------------------------------------ |
+| US dollars only    | Simplest, but ACME may not be a US company |
+| Indian rupees only | The brief does not say ACME is Indian      |
 
 **Cost we accept.** More work and more tests. HR could also compare two reports in
 different currencies by mistake, so every total shows its currency code and the rate date.

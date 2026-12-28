@@ -44,15 +44,15 @@ see how the company pays people.
 
 ## Left out on purpose
 
-| Left out | Why |
-|---|---|
-| Payroll, tax and payslips | Different rules in every country. This app is about knowing pay, not paying it |
-| Bonuses and allowances | Base salary answers the three questions. Mixing them in makes fair pay harder to read |
-| More roles and approval steps | The brief names one user |
-| Excel upload | The seed script loads the data. A real rollout would need this first |
-| Live exchange rates | Totals would change every day with no pay change |
-| Gender pay gap | Important, but a careless version misleads. It needs its own careful design |
-| Cost of a planned raise | Planning, not understanding current pay. A good next step |
+| Left out                      | Why                                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------------- |
+| Payroll, tax and payslips     | Different rules in every country. This app is about knowing pay, not paying it        |
+| Bonuses and allowances        | Base salary answers the three questions. Mixing them in makes fair pay harder to read |
+| More roles and approval steps | The brief names one user                                                              |
+| Excel upload                  | The seed script loads the data. A real rollout would need this first                  |
+| Live exchange rates           | Totals would change every day with no pay change                                      |
+| Gender pay gap                | Important, but a careless version misleads. It needs its own careful design           |
+| Cost of a planned raise       | Planning, not understanding current pay. A good next step                             |
 
 ## Waiting for an answer from Incubyte
 

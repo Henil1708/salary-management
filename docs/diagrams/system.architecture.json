@@ -4,17 +4,11 @@
   "meta": {
     "title": "How the parts connect",
     "quality_profile": "showcase",
-    "viewBox": [
-      1180,
-      640
-    ]
+    "viewBox": [1180, 640]
   },
   "layout": {
     "mode": "grid",
-    "origin": [
-      60,
-      110
-    ],
+    "origin": [60, 110],
     "cols": 5,
     "gapX": 70,
     "gapY": 90,
@@ -91,11 +85,7 @@
     {
       "kind": "region",
       "label": "Shop PC, one Docker container",
-      "wraps": [
-        "api",
-        "rules",
-        "db"
-      ],
+      "wraps": ["api", "rules", "db"],
       "pad": 26
     }
   ],
