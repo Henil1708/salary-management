@@ -241,3 +241,28 @@ server is off.
 **Cost we accept.** Two deployments, and one extra step for every request.
 
 **What would change this.** The extra step making the app miss the 200 ms goal.
+
+## 10. What happens when a person leaves
+
+- **Date:** 2026-12-28
+- **Proposed by:** Claude found the gap while designing the data, offered deleting the person, adding a leaving date, or doing nothing, and recommended the leaving date
+- **Decided by:** Henil, who chose the leaving date
+- **Status:** accepted. It adds a point to the requirements
+
+**Context.** The approved requirements did not cover people who leave. Without a rule,
+their salary would stay in the total cost forever.
+
+**Decision.** An employee can have a leaving date. After that date they are not counted in
+total cost, fair pay or the no-raise list. The person and their history stay, and the
+employee list has a filter to show or hide people who left.
+
+**Why.** Henil: "we never delete salary history". This follows decision 5.
+
+**Not chosen**
+
+| Option | Reason given in the proposal |
+|---|---|
+| Delete the person | The salary history is lost |
+| Do nothing | The total cost is wrong |
+
+**What would change this.** A legal duty to erase a former employee's data.

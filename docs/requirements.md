@@ -18,14 +18,16 @@ see how the company pays people.
 2. Add an employee and edit their details.
 3. Record a raise with a date and a reason.
 4. Fix a wrong salary with a correction. Old entries always stay visible ([decision 5](decisions.md)).
+5. Record the day someone leaves. After that day they are not counted, but their history stays
+   ([decision 10](decisions.md)).
 
 **Answer pay questions** ([decision 1](decisions.md))
 
-5. **Fair pay:** who is paid far from the middle salary for the same role, level and country?
+6. **Fair pay:** who is paid far from the middle salary for the same role, level and country?
    The limit starts at 20% and HR can change it. Groups under 5 people are not compared,
    and the app shows how many employees that leaves out.
-6. **Total cost:** what do we spend on salaries, by country and department?
-7. **No raise:** who has waited more than 18 months? HR can change the number.
+7. **Total cost:** what do we spend on salaries, by country and department?
+8. **No raise:** who has waited more than 18 months? HR can change the number.
 
 ## Rules
 
@@ -35,7 +37,7 @@ see how the company pays people.
 
 ## Done when
 
-- The app is online with 10,000 seeded employees, and all seven points above work.
+- The app is online with 10,000 seeded employees, and all eight points above work.
 - Search and pay pages feel instant with 10,000 employees. The design note sets the number we test.
 - Automated tests cover the pay rules, including small groups and corrections.
 
