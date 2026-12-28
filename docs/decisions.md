@@ -54,3 +54,30 @@ A flag means "please check", not "this salary is wrong".
 | Fixed 20% | Shorter list, but the same limit for every company |
 
 **What would change this.** Different roles or countries needing their own limits.
+
+## 3. What happens when few people share a job
+
+- **Date:** 2026-12-28
+- **Proposed by:** Claude offered comparing anyway, skipping small groups, or comparing across countries, and recommended skipping
+- **Decided by:** Henil, who chose skipping small groups
+- **Status:** accepted
+
+**Context.** With two people in a group, one low and one high salary can flag both,
+even though two salaries cannot show what normal pay is.
+
+**Decision.** Groups with fewer than 5 people are not compared. The app says
+"Not enough people to compare" and shows how many employees were not checked.
+The number 5 is Claude's suggestion, not an official rule. Henil did not change it.
+
+**Why.** Henil: "wrong warnings lose HR's trust".
+
+**Not chosen**
+
+| Option | Reason given in the proposal |
+|---|---|
+| Compare anyway | Gives wrong warnings |
+| Compare with other countries | Pay in different countries is normally very different |
+
+**Cost we accept.** Some employees are not checked, so the app must say so clearly.
+
+**What would change this.** Too many employees left unchecked in real data.
