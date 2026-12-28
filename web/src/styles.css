@@ -26,6 +26,18 @@ body {
   gap: 0.25rem 1.25rem;
 }
 
+/* On a phone, the links get their own row under the name. */
+@media (max-width: 48rem) {
+  .menu {
+    justify-content: space-between;
+  }
+
+  .menu nav {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+
 .menu a {
   padding: 0.25rem 0;
   border-bottom: 2px solid transparent;
