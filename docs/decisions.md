@@ -81,3 +81,27 @@ The number 5 is Claude's suggestion, not an official rule. Henil did not change 
 **Cost we accept.** Some employees are not checked, so the app must say so clearly.
 
 **What would change this.** Too many employees left unchecked in real data.
+
+## 4. How long without a raise is too long
+
+- **Date:** 2026-12-28
+- **Proposed by:** Claude offered 12, 18 or 24 months, and recommended 18 with a limit HR can change
+- **Decided by:** Henil, who chose 18 months
+- **Status:** accepted
+
+**Context.** The "no raise" list needs a point where waiting becomes too long.
+
+**Decision.** An employee is listed after 18 months without a raise. For someone who
+never had a raise, the count starts on the day they joined. As in decision 2, HR can
+change the number. That part came with Claude's proposal, and Henil did not object to it.
+
+**Why.** Henil: "small delays don't matter".
+
+**Not chosen**
+
+| Option | Reason given in the proposal |
+|---|---|
+| 12 months | A raise that is a few weeks late already puts the person on the list |
+| 24 months | HR may find out too late, when the person is already leaving |
+
+**What would change this.** A company that does not review pay once a year.
