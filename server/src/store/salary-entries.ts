@@ -22,6 +22,12 @@ export function addEntry(db: Database, entry: NewEntry): number {
   return Number(result.lastInsertRowid)
 }
 
+export function getEntry(db: Database, id: number): SalaryEntry | undefined {
+  return db
+    .prepare<[number], SalaryEntry>(`SELECT ${ENTRY_COLUMNS} FROM salary_entries s WHERE s.id = ?`)
+    .get(id)
+}
+
 export function getEntries(db: Database, employeeId: number): SalaryEntry[] {
   return db
     .prepare<[number], SalaryEntry>(

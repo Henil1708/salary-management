@@ -44,6 +44,12 @@ export type EmployeeRow = Employee & { amountMinor: number | null; currency: str
 const EMPLOYEE_COLUMNS = `
   e.id, e.name, e.country_code AS countryCode, e.department, e.role, e.level, e.left_on AS leftOn`
 
+export type Country = { code: string; name: string; currency: string }
+
+export function getCountries(db: Database): Country[] {
+  return db.prepare<[], Country>('SELECT code, name, currency FROM countries ORDER BY name').all()
+}
+
 export function createEmployee(db: Database, input: NewEmployee): number {
   return db.transaction(() => {
     const result = db
@@ -115,8 +121,8 @@ export function listEmployees(
     .all({ ...values, offset: (filter.page - 1) * PAGE_SIZE })
 
   const rows = people.map((person) => {
-    const day = person.leftOn && person.leftOn < today ? person.leftOn : today
-    const salary = currentSalary(buildTimeline(getEntries(db, person.id)), day)
+    const timeline = buildTimeline(getEntries(db, person.id))
+    const salary = currentSalary(timeline, today, person.leftOn)
     return {
       ...person,
       amountMinor: salary?.amountMinor ?? null,
