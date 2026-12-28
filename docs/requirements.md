@@ -1,0 +1,57 @@
+# Requirements: salary management for ACME
+
+Status: draft, waiting for Henil's review
+
+## Goal
+
+ACME's HR team keeps the salaries of 10,000 employees in several countries in Excel files.
+We replace those files with one web app where the HR manager can keep salaries correct and
+see how the company pays people.
+
+**User:** the HR manager. Nobody else logs in.
+
+## What the HR manager can do
+
+**Manage salaries**
+
+1. Find an employee by name, and filter by country, department, role and level.
+2. Add an employee and edit their details.
+3. Record a raise with a date and a reason.
+4. Fix a wrong salary with a correction. Old entries always stay visible ([decision 5](decisions.md)).
+
+**Answer pay questions** ([decision 1](decisions.md))
+
+5. **Fair pay:** who is paid far from the middle salary for the same role, level and country?
+   The limit starts at 20% and HR can change it. Groups under 5 people are not compared,
+   and the app shows how many employees that leaves out.
+6. **Total cost:** what do we spend on salaries, by country and department?
+7. **No raise:** who has waited more than 18 months? HR can change the number.
+
+## Rules
+
+- A salary is one yearly base amount in the employee's local currency.
+- Totals use one common currency with fixed exchange rates, shown in the app.
+- A flag means "please check". The app never says a salary is wrong.
+
+## Done when
+
+- The app is online with 10,000 seeded employees, and all seven points above work.
+- Search and pay pages feel instant with 10,000 employees. The design note sets the number we test.
+- Automated tests cover the pay rules, including small groups and corrections.
+
+## Left out on purpose
+
+| Left out | Why |
+|---|---|
+| Payroll, tax and payslips | Different rules in every country. This app is about knowing pay, not paying it |
+| Bonuses and allowances | Base salary answers the three questions. Mixing them in makes fair pay harder to read |
+| More roles and approval steps | The brief names one user |
+| Excel upload | The seed script loads the data. A real rollout would need this first |
+| Live exchange rates | Totals would change every day with no pay change |
+| Gender pay gap | Important, but a careless version misleads. It needs its own careful design |
+| Cost of a planned raise | Planning, not understanding current pay. A good next step |
+
+## Waiting for an answer from Incubyte
+
+One user role, base salary only, fixed exchange rates, and no Excel upload.
+We build with these assumptions, and record any change in the decision log.

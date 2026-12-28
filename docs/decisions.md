@@ -160,3 +160,29 @@ disk. A Cloudflare tunnel gives it a public address without opening the server t
 It has gone down after a reboot before (2026-11-26). The video demo is the backup.
 
 **What would change this.** Real users who depend on the app.
+
+## 7. The public address of the app
+
+- **Date:** 2026-12-28
+- **Proposed by:** Claude first offered subdomains of Henil's two existing domains. Henil rejected both and asked for another way. Claude then offered Tailscale Funnel, a Cloudflare quick link or a new domain, and recommended Funnel
+- **Decided by:** Henil, who chose Tailscale Funnel
+- **Status:** accepted, replaces the Cloudflare tunnel part of decision 6
+
+**Context.** Reviewers need one link that works without installing anything.
+
+**Decision.** Tailscale Funnel publishes the app from the server.
+
+**Why.** From the proposal: it is free, needs no domain, and its address comes from the
+computer's name. Henil accepted this without adding another reason.
+
+**Not chosen**
+
+| Option | Reason |
+|---|---|
+| Subdomain of an existing domain | Henil did not want this project on either domain |
+| Cloudflare quick link | The address changes on every start, and Cloudflare says it is for testing |
+| New domain | A yearly cost for a nicer address |
+
+**Cost we accept.** A plain-looking address, and a speed limit that Tailscale does not publish.
+
+**Still to check.** The address stays the same after a restart.
