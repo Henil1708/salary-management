@@ -41,6 +41,7 @@ test('a wrong password shows the message from the server', async () => {
 test.each<[string, Answer]>([
   ['no answer', new TypeError('Failed to fetch')],
   ['an error page from the proxy', { status: 502, body: undefined }],
+  ['an error without a message', { status: 500, body: { error: { code: 5 } } }],
 ])('%s shows that the server is not available', async (_name, answer) => {
   openApp('/', { 'GET /api/lists': answer })
 
@@ -49,8 +50,8 @@ test.each<[string, Answer]>([
   ).toBeTruthy()
 })
 
-test('logging out goes back to login', async () => {
-  const { answers } = openApp('/', {
+test('logging out goes back to login and forgets the data', async () => {
+  const { answers, fetch } = openApp('/', {
     'GET /api/lists': { body: LISTS },
     'POST /api/logout': { status: 204 },
   })
@@ -61,6 +62,35 @@ test('logging out goes back to login', async () => {
 
   expect(await screen.findByLabelText('Password')).toBeTruthy()
   expect(screen.queryByText(/session has ended/)).toBeNull()
+
+  answers['POST /api/login'] = { status: 204 }
+  answers['GET /api/lists'] = { body: LISTS }
+  await logIn()
+  await screen.findByRole('navigation')
+  // Asked again, instead of using what it remembered from before.
+  expect(fetch.mock.calls.filter(([url]) => url === '/api/lists').length).toBeGreaterThan(1)
+})
+
+test('a failed logout says why and stays on the page', async () => {
+  openApp('/', { 'GET /api/lists': { body: LISTS }, 'POST /api/logout': new TypeError('off') })
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Log out' }))
+
+  expect(await screen.findByText(/server is not available/)).toBeTruthy()
+  expect(screen.getByRole('navigation')).toBeTruthy()
+})
+
+test('an address that looks like another website does not break the login', async () => {
+  const { answers } = openApp('//evil.example/x', {
+    'GET /api/lists': PLEASE_LOG_IN,
+    'POST /api/login': { status: 204 },
+  })
+  await screen.findByLabelText('Password')
+  answers['GET /api/lists'] = { body: LISTS }
+
+  await logIn()
+
+  expect(await screen.findByRole('navigation')).toBeTruthy()
 })
 
 test('when the session ends while saving, login says so', async () => {
