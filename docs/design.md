@@ -1,6 +1,6 @@
 # System design
 
-Status: draft, waiting for Henil's approval
+Status: approved by Henil on 2026-12-28
 
 Read [requirements.md](requirements.md) first for what the app does, and
 [decisions.md](decisions.md) for why. This document covers how it is built.
