@@ -44,7 +44,7 @@ body {
 }
 
 .page {
-  max-width: 75rem;
+  max-width: 90rem;
   padding: 2rem clamp(1rem, 4vw, 2.5rem) 4rem;
 }
 
@@ -52,4 +52,29 @@ body {
   max-width: 24rem;
   padding: 18vh 1.5rem 2rem;
   margin-inline: auto;
+}
+
+.page a:not([class]) {
+  color: var(--mantine-color-ledger-8);
+}
+
+/* Pale green bars, like on old payroll printouts. They lead the eye from the name to the salary. */
+.ledger {
+  --table-border-color: var(--rule);
+}
+
+.ledger tbody tr {
+  border: 0;
+}
+
+.ledger tbody tr:nth-child(odd) {
+  background: var(--bar);
+}
+
+.hidden-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }

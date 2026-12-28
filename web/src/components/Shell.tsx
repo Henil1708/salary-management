@@ -1,14 +1,15 @@
 import { Button, Center, Loader } from '@mantine/core'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { api } from '../api.ts'
+import { useLists } from '../queries.ts'
 import { ErrorMessage } from './ErrorMessage.tsx'
 
 /** The menu around every page. It waits for the lists, which also shows if HR is logged in. */
 export function Shell() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const lists = useQuery({ queryKey: ['lists'], queryFn: api.lists, staleTime: Infinity })
+  const lists = useLists()
   const logout = useMutation({
     mutationFn: api.logout,
     onSuccess: () => {
@@ -39,6 +40,7 @@ export function Shell() {
           <NavLink to="/" end>
             Overview
           </NavLink>
+          <NavLink to="/employees">Employees</NavLink>
         </nav>
         <Button
           variant="outline"
