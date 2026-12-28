@@ -19,3 +19,9 @@ test('health says unavailable when the database is closed', async () => {
   expect(response.statusCode).toBe(503)
   expect(response.json()).toEqual({ error: 'The database is not available' })
 })
+
+test('answers are never stored by the browser or by Vercel', async () => {
+  const response = await testApp().inject('/api/health')
+
+  expect(response.headers['cache-control']).toBe('no-store')
+})
