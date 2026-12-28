@@ -1,0 +1,9 @@
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  plugins: [react()],
+  // On Vercel, vercel.json forwards /api instead.
+  server: { proxy: { '/api': 'http://127.0.0.1:3000' } },
+  test: { environment: 'jsdom', setupFiles: './test/setup.ts' },
+})
