@@ -1,0 +1,56 @@
+import { MantineProvider } from '@mantine/core'
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { ApiError } from './api.ts'
+import { Shell } from './components/Shell.tsx'
+import { Login, type LoginState } from './pages/Login.tsx'
+import { Overview } from './pages/Overview.tsx'
+import { theme } from './theme.ts'
+
+export function App() {
+  const queryClient = useSessionAwareClient()
+  return (
+    <MantineProvider theme={theme} forceColorScheme="light">
+      <QueryClientProvider client={queryClient}>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route element={<Shell />}>
+            <Route index element={<Overview />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </QueryClientProvider>
+    </MantineProvider>
+  )
+}
+
+/** Opens the login page when any call says that nobody is logged in. */
+function useSessionAwareClient(): QueryClient {
+  const navigate = useNavigate()
+  const location = useLocation()
+  // The client is created once, so it reads the newest page through this object.
+  const [current] = useState({ navigate, location })
+  Object.assign(current, { navigate, location })
+
+  const [client] = useState(() => {
+    const onError = (error: Error) => {
+      const { navigate, location } = current
+      if (!(error instanceof ApiError) || error.status !== 401) return
+      if (location.pathname === '/login') return
+      const state: LoginState = {
+        from: location.pathname + location.search,
+        sessionEnded: client.getQueryData(['lists']) !== undefined,
+      }
+      client.clear()
+      navigate('/login', { state, replace: true })
+    }
+    const client: QueryClient = new QueryClient({
+      queryCache: new QueryCache({ onError }),
+      mutationCache: new MutationCache({ onError }),
+      defaultOptions: { queries: { retry: false } },
+    })
+    return client
+  })
+  return client
+}

@@ -1,0 +1,55 @@
+:root {
+  --ink: #23342b;
+  --bar: #eef6f0;
+  --rule: #c9d9ce;
+}
+
+body {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  padding: 0.75rem clamp(1rem, 4vw, 2.5rem);
+  background: var(--mantine-color-ledger-9);
+  color: white;
+}
+
+.menu nav {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+  gap: 0.25rem 1.25rem;
+}
+
+.menu a {
+  padding: 0.25rem 0;
+  border-bottom: 2px solid transparent;
+  color: white;
+  text-decoration: none;
+}
+
+.menu a:hover,
+.menu a.active {
+  border-bottom-color: var(--mantine-color-ledger-3);
+}
+
+.menu :focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
+.page {
+  max-width: 75rem;
+  padding: 2rem clamp(1rem, 4vw, 2.5rem) 4rem;
+}
+
+.login {
+  max-width: 24rem;
+  padding: 18vh 1.5rem 2rem;
+  margin-inline: auto;
+}
