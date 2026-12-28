@@ -14,6 +14,34 @@ export type Lists = {
   levels: string[]
 }
 
+export type Details = { name: string; department: string; role: string; level: string }
+
+type Person = Details & { id: number; countryCode: string; leftOn: string | null }
+
+export type EmployeeRow = Person & { amountMinor: number | null; currency: string | null }
+
+type Salary = { amountMinor: number; currency: string; effectiveOn: string; reason: string }
+
+export type HistoryItem = Salary & {
+  entryId: number
+  kind: 'start' | 'raise'
+  countsAsRaise: boolean
+  lowerThanBefore: boolean
+  replaced: (Salary & { id: number })[]
+}
+
+export type Employee = Person & {
+  joinedOn: string
+  /** The server's date. It decides which salaries have started. */
+  today: string
+  currentSalary: HistoryItem | null
+  history: HistoryItem[]
+}
+
+export type NewEmployee = Details & { countryCode: string; amountMinor: number; joinedOn: string }
+export type EmployeeChanges = Partial<Details & { leftOn: string | null }>
+export type SalaryChange = { amountMinor: number; effectiveOn: string; reason: string }
+
 /** The only place that talks to the server. Every problem becomes an ApiError. */
 async function call<T>(method: string, path: string, body?: object): Promise<T> {
   let response: Response
@@ -43,4 +71,14 @@ export const api = {
   login: (password: string) => call<void>('POST', '/login', { password }),
   logout: () => call<void>('POST', '/logout'),
   lists: () => call<Lists>('GET', '/lists'),
+  employees: (query: string) =>
+    call<{ total: number; rows: EmployeeRow[] }>('GET', `/employees${query && `?${query}`}`),
+  employee: (id: string) => call<Employee>('GET', `/employees/${id}`),
+  addEmployee: (input: NewEmployee) => call<Employee>('POST', '/employees', input),
+  changeEmployee: (id: number, changes: EmployeeChanges) =>
+    call<Employee>('PATCH', `/employees/${id}`, changes),
+  recordRaise: (id: number, raise: SalaryChange) =>
+    call<Employee>('POST', `/employees/${id}/raises`, raise),
+  correctEntry: (entryId: number, fix: SalaryChange) =>
+    call<Employee>('POST', `/salary-entries/${entryId}/correction`, fix),
 }

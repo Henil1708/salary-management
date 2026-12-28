@@ -48,7 +48,7 @@ const openAsha = (employee: object = {}, answers: Record<string, Answer> = {}) =
   })
 
 const sent = (fetch: ReturnType<typeof openApp>['fetch'], url: string) =>
-  JSON.parse(String(fetch.mock.calls.find((call) => call[0] === url)?.[1]?.body))
+  JSON.parse(String(fetch.mock.calls.find((call) => call[0] === url && call[1]?.body)?.[1]?.body))
 
 async function fillSalary(amount: string, date: string, reason: string) {
   const form = within(await screen.findByRole('dialog'))
