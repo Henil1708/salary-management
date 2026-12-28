@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { hashPassword } from '../src/password.ts'
 import { login, PASSWORD, testApp } from './app.ts'
 
 const HOUR = 60 * 60 * 1000
@@ -85,6 +86,14 @@ describe('too many wrong passwords', () => {
     expect((await login(app)).statusCode).toBe(204)
   })
 
+  test('a right password does not clear the wrong ones', async () => {
+    for (let i = 0; i < 9; i++) await login(app, 'wrong')
+    expect((await login(app)).statusCode).toBe(204)
+    expect((await login(app, 'wrong')).statusCode).toBe(401)
+
+    expect((await login(app)).statusCode).toBe(429)
+  })
+
   test('right passwords are not counted', async () => {
     for (let i = 0; i < 12; i++) expect((await login(app)).statusCode).toBe(204)
   })
@@ -144,9 +153,31 @@ describe('a browser that logged in before', () => {
 
   test('stays the same browser after the next login, so the tries do not start again', async () => {
     const browser = await knownBrowser()
+    for (let i = 0; i < 9; i++) await tryLogin(browser, 'wrong')
     const again = (await tryLogin(browser)).cookies.find(({ name }) => name === 'browser')
 
-    expect(again?.value).toBe(browser)
+    expect((await tryLogin(String(again?.value), 'wrong')).statusCode).toBe(401)
+    expect((await tryLogin(String(again?.value))).statusCode).toBe(429)
+  })
+
+  test('is forgotten 90 days after its last login', async () => {
+    const browser = await knownBrowser()
+
+    vi.advanceTimersByTime(90 * 24 * HOUR - 1)
+    await strangerBlocksLogin()
+    expect((await tryLogin(browser)).statusCode).toBe(204)
+    vi.advanceTimersByTime(1)
+    expect((await tryLogin(browser)).statusCode).toBe(429)
+  })
+
+  test('is forgotten when the password changes, and so is every session', async () => {
+    const [browser, session] = [await knownBrowser(), await newSession()]
+    app = testApp(undefined, await hashPassword('another-test-password'))
+    app.get('/api/private', () => ({ secret: true }))
+    await strangerBlocksLogin()
+
+    expect((await tryLogin(browser, 'another-test-password')).statusCode).toBe(429)
+    expect((await open(session)).statusCode).toBe(401)
   })
 
   test('cannot be made up', async () => {
@@ -208,8 +239,6 @@ describe('session', () => {
 })
 
 test('the password is never part of the hash text', async () => {
-  const { hashPassword } = await import('../src/password.ts')
-
   const [first, second] = [await hashPassword(PASSWORD), await hashPassword(PASSWORD)]
 
   expect(first).not.toContain(PASSWORD)

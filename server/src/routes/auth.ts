@@ -22,7 +22,8 @@ export type AuthOptions = { passwordHash: string; cookieSecret: string }
 
 /** Adds login and logout, and closes every route that is not marked as public. */
 export function addAuth(app: FastifyInstance, { passwordHash, cookieSecret }: AuthOptions): void {
-  app.register(cookie, { secret: cookieSecret })
+  // With the password in it, a new password ends every session and forgets every browser.
+  app.register(cookie, { secret: cookieSecret + passwordHash })
 
   app.addHook('onRequest', async (request, reply) => {
     if (request.routeOptions.config.public || request.is404) return
@@ -61,11 +62,15 @@ export function addAuth(app: FastifyInstance, { passwordHash, cookieSecret }: Au
         path: '/',
         maxAge: SESSION_SECONDS,
       })
-      .setCookie('browser', browser ?? `browser-${randomUUID()}`, {
-        ...options,
-        path: '/api/login',
-        maxAge: BROWSER_SECONDS,
-      })
+      .setCookie(
+        'browser',
+        `${browser ?? `browser-${randomUUID()}`}-${Date.now() + BROWSER_SECONDS * 1000}`,
+        {
+          ...options,
+          path: '/api/login',
+          maxAge: BROWSER_SECONDS,
+        },
+      )
       .code(204)
       .send()
   })
@@ -78,5 +83,6 @@ export function addAuth(app: FastifyInstance, { passwordHash, cookieSecret }: Au
 /** Signed cookies are only made after a right password. The prefix keeps out a session cookie. */
 function knownBrowser(request: FastifyRequest): string | undefined {
   const { valid, value } = request.unsignCookie(request.cookies.browser ?? '')
-  return valid && value.startsWith('browser-') ? value : undefined
+  const [, id, expires] = (valid && value.match(/^(browser-.+)-(\d+)$/)) || []
+  return Number(expires) > Date.now() ? id : undefined
 }

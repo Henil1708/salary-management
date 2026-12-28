@@ -133,6 +133,7 @@ Every route except login and health needs a login. Errors have one shape: `{ "er
 - At most 10 wrong passwords a minute. Each browser that logged in before has its own 10, and all
   other visitors share 10 ([decision 13](decisions.md)). The server cannot trust the visitor's address behind the proxy.
 - A known browser has a second signed cookie for 90 days. It only gives own tries, never access.
+  A new password ends every session and forgets every browser.
   **Known limit:** a stranger who keeps sending wrong passwords can still block the first login of a
   new browser. A real company would use its own single sign-on instead.
 - Reviewers get the demo password in the email to Incubyte, not in the repository. All data is invented.
