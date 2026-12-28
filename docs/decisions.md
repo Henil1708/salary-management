@@ -186,3 +186,29 @@ computer's name. Henil accepted this without adding another reason.
 **Cost we accept.** A plain-looking address, and a speed limit that Tailscale does not publish.
 
 **Still to check.** The address stays the same after a restart.
+
+## 8. How branches and reviews work
+
+- **Date:** 2026-12-28
+- **Proposed by:** Henil asked for `main`, `develop` and `feat/` branches, based on a workflow he already uses. Claude added the details: issue numbers in names, merge commits and Henil's review
+- **Decided by:** Henil for the branch model. The added details are accepted when he merges this pull request
+- **Status:** accepted on merge
+
+**Context.** The brief asks for incremental commits that show how the solution evolved.
+
+**Decision.** `main` holds what is live and `develop` holds finished work. Every change starts
+as an issue, gets its own branch and reaches `develop` through a pull request.
+The rules are in [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+**Why.** Each branch can be traced from its issue to its review.
+
+**Not chosen**
+
+| Option | Reason |
+|---|---|
+| Everything on `main` | Less to manage, but no review step and no trace per feature |
+| Squash merges | A shorter history, but it hides the small commits the brief asks for |
+
+**Cost we accept.** More steps than one developer strictly needs.
+
+**What would change this.** Continuous releases, where `develop` would only add delay.

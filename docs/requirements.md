@@ -1,6 +1,6 @@
 # Requirements: salary management for ACME
 
-Status: draft, waiting for Henil's review
+Status: approved by Henil on 2026-12-28
 
 ## Goal
 
