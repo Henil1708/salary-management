@@ -105,3 +105,29 @@ change the number. That part came with Claude's proposal, and Henil did not obje
 | 24 months | HR may find out too late, when the person is already leaving |
 
 **What would change this.** A company that does not review pay once a year.
+
+## 5. How HR fixes a salary typed by mistake
+
+- **Date:** 2026-12-28
+- **Proposed by:** Claude offered editing the number, adding a correction, or deleting and retyping, and recommended adding a correction
+- **Decided by:** Henil, who chose adding a correction
+- **Status:** accepted
+
+**Context.** HR types 13 lakh instead of 31 lakh and sees it the next day.
+
+**Decision.** Salary history is never edited or deleted. A fix is a new entry marked
+"Correction". A correction is not a raise, so it does not restart the 18 months in decision 4.
+
+**Why.** From the proposal: salary is sensitive, so HR should always see what happened.
+Henil accepted this without adding another reason.
+
+**Not chosen**
+
+| Option | Reason given in the proposal |
+|---|---|
+| Edit the old number | Nobody can see that there was a mistake or who fixed it |
+| Delete and retype | The mistake is hidden |
+
+**Cost we accept.** The history gets a little longer.
+
+**What would change this.** A legal duty to erase salary data.
