@@ -1,7 +1,7 @@
-import Database from 'better-sqlite3'
 import { buildApp } from './app.ts'
+import { openDb } from './store/db.ts'
 
-const db = new Database(process.env.DATABASE_PATH ?? 'salary.db')
+const db = openDb(process.env.DATABASE_PATH ?? 'salary.db')
 const app = buildApp({ db, logger: true })
 
 await app.listen({
