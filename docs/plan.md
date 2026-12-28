@@ -185,7 +185,7 @@ Lists are sorted with the biggest gap or longest wait first.
 
 ### Task 12: Browser test
 
-- Playwright starts the real server and pages with a small seed: log in, find an employee, record a raise, see it in the history.
+- Playwright starts the real server and pages with all 10,000 employees: log in, find an employee, record a raise, see it in the history.
 
 ### Task 13: Deployment
 
