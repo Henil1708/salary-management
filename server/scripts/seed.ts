@@ -1,15 +1,17 @@
-import { rmSync } from 'node:fs'
 import type { Database } from 'better-sqlite3'
 import { type LEVELS, ROLES_BY_DEPARTMENT } from '../src/lists.ts'
 import { addMonths } from '../src/rules/dates.ts'
-import { openDb } from '../src/store/db.ts'
+import { createTables, openDb } from '../src/store/db.ts'
 import { createEmployee, updateEmployee } from '../src/store/employees.ts'
 import { addEntry } from '../src/store/salary-entries.ts'
 
 const EMPLOYED = 10_000
 const LEFT = 200
 
-/** All dates are built around this day, so every run gives the same data. */
+/**
+ * All dates are built around this day, so every run gives the same data.
+ * Move it when it is more than a few months old. Otherwise most people wait too long for a raise.
+ */
 export const SEED_DAY = '2026-12-28'
 
 /** Invented people to look up in the demo. No other person has these names. */
@@ -28,7 +30,7 @@ const COUNTRIES = {
   IN: { weight: 40, perUsd: 28, step: 1_000, minor: 100 },
   US: { weight: 20, perUsd: 1, step: 100, minor: 100 },
   DE: { weight: 15, perUsd: 0.7, step: 100, minor: 100 },
-  GB: { weight: 12, perUsd: 0.62, step: 100, minor: 100 },
+  GB: { weight: 12, perUsd: 0.65, step: 100, minor: 100 },
   JP: { weight: 7, perUsd: 95, step: 10_000, minor: 1 },
   BR: { weight: 6, perUsd: 2, step: 100, minor: 100 },
 }
@@ -36,28 +38,58 @@ type CountryCode = keyof typeof COUNTRIES
 
 const NAMES: Record<CountryCode, { first: string[]; last: string[] }> = {
   IN: {
-    first: 'Aarav Ananya Diya Ishaan Kavya Neha Rahul Rohan Sneha Vikram'.split(' '),
-    last: 'Bose Desai Gupta Iyer Joshi Nair Patel Reddy Shah Singh'.split(' '),
+    first:
+      'Aarav Aditi Ananya Arjun Deepa Diya Farhan Gauri Ishaan Kavya Manish Neha Nikhil Pooja Rahul Riya Rohan Sneha Tara Vikram'.split(
+        ' ',
+      ),
+    last: 'Agarwal Banerjee Bhat Bose Chauhan Chopra Das Desai Fernandes Ghosh Gupta Iyer Jain Joshi Kapoor Khanna Malhotra Mehra Menon Mishra Nair Naidu Patel Pillai Rao Reddy Saxena Shah Singh Verma'.split(
+      ' ',
+    ),
   },
   US: {
-    first: 'Ashley Brandon Chloe David Grace Jacob Madison Michael Olivia Tyler'.split(' '),
-    last: "Anderson Brown Davis Garcia Johnson Lee Miller O'Connor Smith Wilson".split(' '),
+    first:
+      'Aaron Ashley Brandon Chloe David Elena Emma Ethan Grace Jacob Kayla Logan Madison Marcus Michael Natalie Noah Olivia Sofia Tyler'.split(
+        ' ',
+      ),
+    last: "Adams Allen Anderson Baker Brown Campbell Carter Clark Collins Cooper Davis Edwards Foster Garcia Hall Hernandez Johnson Lee Lopez Martinez Miller Mitchell Moore Nguyen O'Connor Phillips Rivera Smith Thompson Wilson".split(
+      ' ',
+    ),
   },
   DE: {
-    first: 'Anna Felix Hannah Jonas Jürgen Lena Lukas Marie Paul Sophie'.split(' '),
-    last: 'Bauer Fischer Hoffmann Koch Müller Richter Schäfer Schmidt Wagner Weber'.split(' '),
+    first:
+      'Anna Ben Clara Emil Felix Finn Greta Hannah Ida Jonas Jürgen Lena Lukas Marie Max Mia Moritz Paul Sophie Till'.split(
+        ' ',
+      ),
+    last: 'Bauer Becker Braun Fischer Frank Hartmann Hoffmann Huber Kaiser Keller Klein Koch Krause Krüger Lang Lehmann Maier Müller Neumann Peters Richter Schäfer Schmidt Schulz Schwarz Vogel Wagner Weber Wolf Zimmermann'.split(
+      ' ',
+    ),
   },
   GB: {
-    first: 'Amelia Charlotte George Harry Isla Jack James Lily Poppy Thomas'.split(' '),
-    last: 'Clarke Evans Green Hughes Jones Khan Roberts Taylor Walker Wright'.split(' '),
+    first:
+      'Alfie Amelia Archie Callum Charlotte Eleanor Freya George Harry Imogen Isla Jack James Lily Megan Poppy Rhys Rosie Thomas William'.split(
+        ' ',
+      ),
+    last: "Bailey Bennett Clarke Cook Cox Davies Evans Fraser Graham Green Griffiths Harris Hughes Jones Khan Lloyd MacDonald Morgan Murray O'Brien Palmer Price Roberts Shaw Stewart Taylor Walker Watson Wood Wright".split(
+      ' ',
+    ),
   },
   JP: {
-    first: 'Aiko Daiki Haruto Hina Kaito Mei Ren Sakura Sota Yui'.split(' '),
-    last: 'Ito Kato Kobayashi Nakamura Sato Suzuki Takahashi Tanaka Watanabe Yamada'.split(' '),
+    first:
+      'Aiko Akira Asuka Daiki Emi Haruto Hina Hiroshi Kaito Mei Miyu Naoki Ren Riku Sakura Sota Takumi Yui Yuki Yuto'.split(
+        ' ',
+      ),
+    last: 'Abe Endo Fujita Goto Hasegawa Hayashi Ikeda Inoue Ishikawa Ito Kato Kimura Kobayashi Maeda Matsumoto Mori Nakamura Ogawa Okada Saito Sasaki Sato Shimizu Suzuki Takahashi Tanaka Watanabe Yamada Yamamoto Yoshida'.split(
+      ' ',
+    ),
   },
   BR: {
-    first: 'Ana Beatriz Bruno Gabriel João José Juliana Larissa Lucas Pedro'.split(' '),
-    last: 'Almeida Araújo Costa Ferreira Gonçalves Lima Oliveira Pereira Santos Silva'.split(' '),
+    first:
+      'Ana Antônio Beatriz Bruno Camila Daniel Fernanda Gabriel Helena Isabela João José Juliana Larissa Lucas Mariana Pedro Rafael Thiago Vitória'.split(
+        ' ',
+      ),
+    last: 'Almeida Alves Araújo Barbosa Barros Cardoso Carvalho Castro Correia Costa Dias Fernandes Ferreira Freitas Gomes Gonçalves Lima Lopes Martins Moreira Nascimento Oliveira Pereira Ribeiro Rocha Rodrigues Santos Silva Souza Teixeira'.split(
+      ' ',
+    ),
   },
 }
 
@@ -82,7 +114,7 @@ const ROLE_PAY_USD = {
   'Sales Manager': 110_000,
   'Marketing Specialist': 75_000,
   'Content Writer': 65_000,
-  'Support Specialist': 52_000,
+  'Support Specialist': 66_000,
   'Support Manager': 80_000,
   Accountant: 78_000,
   'Financial Analyst': 88_000,
@@ -282,14 +314,22 @@ export function seed(db: Database): void {
   })()
 }
 
+/** Replaces everything with fresh data. If it fails halfway, the old data stays. */
+export function reset(db: Database, fill = seed): void {
+  db.transaction(() => {
+    // Dropping the tables is the only way, because salary entries cannot be deleted.
+    db.exec('DROP TABLE salary_entries; DROP TABLE employees; DROP TABLE settings;')
+    createTables(db)
+    fill(db)
+  })()
+}
+
 if (import.meta.main) {
   const path = process.env.DATABASE_PATH ?? 'salary.db'
-  if (process.argv.includes('--reset')) {
-    for (const suffix of ['', '-wal', '-shm']) rmSync(path + suffix, { force: true })
-  }
   const db = openDb(path)
   try {
-    seed(db)
+    if (process.argv.includes('--reset')) reset(db)
+    else seed(db)
     console.log(`Saved ${EMPLOYED} employees and ${LEFT} who left in ${path}`)
   } catch (error) {
     console.error(error instanceof Error ? error.message : error)
