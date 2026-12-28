@@ -59,8 +59,14 @@ export function buildTimeline(entries: SalaryEntry[]): TimelineItem[] {
   })
 }
 
-export function currentSalary(timeline: TimelineItem[], today: string): TimelineItem | undefined {
-  return timeline.findLast((item) => item.effectiveOn <= today)
+/** The salary today, or on the last day for someone who left. */
+export function currentSalary(
+  timeline: TimelineItem[],
+  today: string,
+  leftOn: string | null = null,
+): TimelineItem | undefined {
+  const day = leftOn && leftOn < today ? leftOn : today
+  return timeline.findLast((item) => item.effectiveOn <= day)
 }
 
 /** The day the wait for the next raise began. */
@@ -119,7 +125,7 @@ export function checkCorrection(
   }
 
   const next = timeline[index + 1]
-  const nextWasCancelled = next?.amountMinor === item.amountMinor
+  const nextWasCancelled = next?.amountMinor === item.amountMinor && next.replaced.length > 0
   if (nextWasCancelled && fix.amountMinor !== item.amountMinor) {
     // Otherwise the cancelled raise would become a real raise or a pay cut.
     return `The raise on ${next.effectiveOn} was cancelled at this salary. Correct that raise to the new amount first.`
