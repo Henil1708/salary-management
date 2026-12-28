@@ -51,7 +51,7 @@ server/src/routes/    auth.ts  employees.ts  salary-entries.ts  insights.ts  set
 server/src/           app.ts (builds the app)  main.ts (starts it)  lists.ts (countries, roles, levels)
 server/scripts/       seed.ts  speed.ts
 web/src/              api.ts  money.ts  App.tsx  pages/  components/
-e2e/                  raise.spec.ts
+browser-test/          hr-manager.spec.ts, server.ts
 deploy/               Dockerfile  compose.yml  release.sh  backup.sh
 ```
 
