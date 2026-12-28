@@ -280,7 +280,8 @@ does not say where ACME is based.
 **Decision.** HR can show totals in US dollars, euros or Indian rupees. The choice is saved
 and starts as US dollars. Exchange rates stay fixed.
 
-**Why.** Henil did not give a reason. The option was offered as the flexible one.
+**Why.** Henil: which currency is easiest to understand is personal. One user thinks in rupees,
+another in dollars, so the app should not be rigid about it.
 
 **Not chosen**
 
@@ -293,3 +294,32 @@ and starts as US dollars. Exchange rates stay fixed.
 different currencies by mistake, so every total shows its currency code and the rate date.
 
 **What would change this.** ACME naming one official reporting currency.
+
+## 12. How the features are built and checked
+
+- **Date:** 2026-12-28
+- **Proposed by:** Claude offered a separate review for every feature, or one review at the end, and recommended the first
+- **Decided by:** Henil, who pointed to the workflow already used at work, which has a separate review for every feature
+- **Status:** accepted
+
+**Context.** AI writes most of the code, so its work needs a check it cannot give itself.
+
+**Decision.** Every feature goes through the same steps:
+
+1. Write a failing test, then the code.
+2. All checks pass.
+3. A separate AI reviewer, which did not write the code, checks the change. Serious findings are fixed first.
+4. Henil reviews and merges the pull request.
+
+Building the next feature does not wait for the merge. Review findings are written in the
+pull request, including the ones we decide not to fix.
+
+**Why.** The review of the design already found that HR could not cancel a wrong raise.
+
+**Not chosen**
+
+| Option | Reason given in the proposal |
+|---|---|
+| One review at the end | Faster and cheaper, but mistakes are found late |
+
+**What would change this.** Reviews that stop finding anything useful.
