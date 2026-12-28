@@ -6,7 +6,8 @@ SHA=$1
 
 # These three can be changed to try the script on another computer.
 export SALARY_HOME=${SALARY_HOME:-/srv/apps/salary}
-FILE="${SALARY_FILES:-/mnt/c/Users/Henil's PC}/salary-$SHA.tar.gz"
+WINDOWS_HOME="/mnt/c/Users/Henil's PC"
+FILE="${SALARY_FILES:-$WINDOWS_HOME}/salary-$SHA.tar.gz"
 SUDO=${SALARY_SUDO-sudo -n}
 
 RELEASE=$SALARY_HOME/releases/$SHA
