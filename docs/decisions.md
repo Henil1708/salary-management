@@ -30,3 +30,27 @@ org pays people", but does not say which questions.
 | Cost of a raise | Planning, not understanding current pay. A good next step |
 
 **What would change this.** An answer from Incubyte that asks for a different question.
+
+## 2. When a salary is flagged for a check
+
+- **Date:** 2026-12-28
+- **Proposed by:** Claude offered a fixed 10%, a fixed 20%, or a limit HR can change, and recommended the last
+- **Decided by:** Henil, who chose the limit HR can change
+- **Status:** accepted
+
+**Context.** Fair pay compares a salary with the middle (median) salary of people in
+the same role, level and country. The app needs to know how far away is "too far".
+
+**Decision.** The limit starts at 20% above or below the median. The HR manager can change it.
+A flag means "please check", not "this salary is wrong".
+
+**Why.** Henil: "each company is different".
+
+**Not chosen**
+
+| Option | Reason given in the proposal |
+|---|---|
+| Fixed 10% | Long list with many normal salaries in it |
+| Fixed 20% | Shorter list, but the same limit for every company |
+
+**What would change this.** Different roles or countries needing their own limits.
