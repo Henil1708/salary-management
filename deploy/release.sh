@@ -1,10 +1,10 @@
 #!/bin/bash
-# Puts a version of the API online. Run it on the Mac: ./deploy/release.sh [commit]   (default: main on GitHub)
+# Puts a version of the API online. Run it on the Mac: ./deploy/release.sh [commit]   (default: develop on GitHub)
 set -eo pipefail
 cd "$(dirname "$0")/.."
 
-REF=${1:-origin/main}
-if [ -z "$1" ]; then git fetch -q origin main; fi
+git fetch -q origin
+REF=${1:-origin/develop}
 SHA=$(git rev-parse --short=10 "$REF")
 FILE=salary-$SHA.tar.gz
 TMP=$(mktemp -d)

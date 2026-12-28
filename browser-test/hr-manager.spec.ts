@@ -31,6 +31,8 @@ test('HR finds someone who is paid too little and gives them a raise', async ({ 
   await expect(meera).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Log out' }).click()
+  // Wait for the logout itself, before asking for a page again.
+  await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible()
   await page.goto('/employees')
   await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible()
   await expect(page.getByRole('table')).toHaveCount(0)

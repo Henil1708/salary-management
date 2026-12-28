@@ -37,5 +37,13 @@ services:
   daily-copy:
     <<: *app
     volumes: ["${SALARY_HOME:?}/data:/data", "${SALARY_HOME:?}/copies:/copies"]
+    # Looks every hour, and makes a copy when the newest one is almost a day old.
     command:
-      ["sh", "-c", "while true; do node server/scripts/copy-db.ts /copies/daily; sleep 86400; done"]
+      - sh
+      - -c
+      - |
+        while true; do
+          [ -n "$$(find /copies/daily -name '*.db' -mmin -1430 2>/dev/null)" ] ||
+            node server/scripts/copy-db.ts /copies/daily
+          sleep 3600
+        done
