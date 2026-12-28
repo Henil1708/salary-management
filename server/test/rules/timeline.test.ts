@@ -96,7 +96,10 @@ describe('what counts as a raise', () => {
   })
 
   test('a raise that has not started does not count yet', () => {
-    expect(lastRaiseOrStart(buildTimeline([start, raise]), '2024-06-01')).toBe('2024-01-01')
+    const timeline = buildTimeline([start, raise])
+
+    expect(lastRaiseOrStart(timeline, '2024-12-31')).toBe('2024-01-01')
+    expect(lastRaiseOrStart(timeline, '2025-01-01')).toBe('2025-01-01')
   })
 
   test('a raise is marked when a correction left it lower than the salary before it', () => {
@@ -126,6 +129,10 @@ describe('recording a raise', () => {
     expect(check(36, date)).toMatch(/must start after 2025-01-01/)
   })
 
+  test('says no raise is possible when the newest entry is on or after the last day', () => {
+    expect(check(36, '2025-06-01', '2025-01-01')).toMatch(/no new raise is possible/)
+  })
+
   test('refuses a raise after the last day, and allows one on it', () => {
     expect(check(36, '2026-02-01', '2026-01-31')).toMatch(/leaves on 2026-01-31/)
     expect(check(36, '2026-01-31', '2026-01-31')).toBeNull()
@@ -135,8 +142,12 @@ describe('recording a raise', () => {
 describe('correcting an entry', () => {
   const later = entry(3, 'raise', 40, '2026-01-01')
   const timeline = buildTimeline([start, raise, later])
-  const check = (entryId: number, lakh: number, effectiveOn: string) =>
-    checkCorrection(timeline, { entryId, amountMinor: lakh * LAKH, effectiveOn })
+  const check = (
+    entryId: number,
+    lakh: number,
+    effectiveOn: string,
+    leftOn: string | null = null,
+  ) => checkCorrection(timeline, { entryId, amountMinor: lakh * LAKH, effectiveOn }, leftOn)
 
   test('allows a new amount, a new date or both', () => {
     expect(check(2, 36, '2025-01-01')).toBeNull()
@@ -149,12 +160,45 @@ describe('correcting an entry', () => {
   })
 
   test.each(['2024-01-01', '2026-01-01'])('refuses %s, the date of a neighbour', (date) => {
-    expect(check(2, 35, date)).toMatch(/must stay between 2024-01-01 and 2026-01-01/)
+    expect(check(2, 35, date)).toMatch(/must be after 2024-01-01 and before 2026-01-01/)
   })
 
   test('lets the first and last entry move away from their only neighbour', () => {
     expect(check(1, 30, '2023-01-01')).toBeNull()
     expect(check(3, 40, '2027-01-01')).toBeNull()
+  })
+
+  test('refuses the date of the only neighbour', () => {
+    expect(check(1, 30, '2025-01-01')).toMatch(/must be before 2025-01-01/)
+    expect(check(3, 40, '2025-01-01')).toMatch(/must be after 2025-01-01/)
+  })
+
+  test('refuses a new date after the last day, and allows one on it', () => {
+    expect(check(3, 40, '2026-07-01', '2026-06-30')).toMatch(/leaves on 2026-06-30/)
+    expect(check(3, 40, '2026-06-30', '2026-06-30')).toBeNull()
+  })
+
+  test('still allows a new amount for a raise that starts after the last day', () => {
+    expect(check(3, 35, '2026-01-01', '2025-12-31')).toBeNull()
+  })
+
+  test('refuses a new amount when the next raise was cancelled at the old one', () => {
+    const cancelled = buildTimeline([
+      start,
+      raise,
+      later,
+      entry(4, 'correction', 35, '2026-01-01', 3),
+    ])
+    const fix = { entryId: 2, amountMinor: 30 * LAKH, effectiveOn: '2025-01-01' }
+
+    expect(checkCorrection(cancelled, fix, null)).toMatch(/raise on 2026-01-01 was cancelled/)
+    expect(
+      checkCorrection(
+        cancelled,
+        { ...fix, amountMinor: 35 * LAKH, effectiveOn: '2025-02-01' },
+        null,
+      ),
+    ).toBeNull()
   })
 
   test('refuses a correction that changes nothing', () => {
@@ -165,11 +209,11 @@ describe('correcting an entry', () => {
     const fix = entry(4, 'correction', 36, '2025-01-01', 2)
 
     expect(
-      checkCorrection(buildTimeline([start, raise, fix]), {
-        entryId: 2,
-        amountMinor: 37 * LAKH,
-        effectiveOn: '2025-01-01',
-      }),
+      checkCorrection(
+        buildTimeline([start, raise, fix]),
+        { entryId: 2, amountMinor: 37 * LAKH, effectiveOn: '2025-01-01' },
+        null,
+      ),
     ).toMatch(/already corrected/)
   })
 })
