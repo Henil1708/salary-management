@@ -131,3 +131,32 @@ Henil accepted this without adding another reason.
 **Cost we accept.** The history gets a little longer.
 
 **What would change this.** A legal duty to erase salary data.
+
+## 6. Where the app runs
+
+- **Date:** 2026-12-28
+- **Proposed by:** Claude offered a paid server with a disk, Vercel with an online database, or a free server without a disk, and recommended the first
+- **Decided by:** Henil, who rejected all three and chose his own server
+- **Status:** accepted
+
+**Context.** The brief asks for deployed software. SQLite keeps all data in one file,
+so the app needs a disk that survives restarts.
+
+**Decision.** The app runs in Docker on Henil's own server, with the SQLite file on its
+disk. A Cloudflare tunnel gives it a public address without opening the server to the internet.
+
+**Why.** The server already runs two of Henil's other projects this way. Checked on
+2026-12-28: 7.1 GB of memory and 854 GB of disk free, and both projects were healthy.
+
+**Not chosen**
+
+| Option | Reason |
+|---|---|
+| Paid server with a disk | Works, but costs money for something Henil already has |
+| Vercel with an online database | More parts, and not SQLite |
+| Free server without a disk | Changes are lost when it restarts |
+
+**Cost we accept.** If the power, internet or computer goes down, so does the app.
+It has gone down after a reboot before (2026-11-26). The video demo is the backup.
+
+**What would change this.** Real users who depend on the app.
