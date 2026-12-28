@@ -100,10 +100,11 @@ test('people who left are not in any answer', async () => {
 })
 
 test('settings keep a change and return all values', async () => {
+  await call('PATCH', '/api/settings', { totalsCurrency: 'INR' })
   const { status, body } = await call('PATCH', '/api/settings', { noRaiseMonths: 24 })
 
   expect(status).toBe(200)
-  expect(body).toEqual({ fairPayLimitPercent: 20, noRaiseMonths: 24, totalsCurrency: 'USD' })
+  expect(body).toEqual({ fairPayLimitPercent: 20, noRaiseMonths: 24, totalsCurrency: 'INR' })
   expect((await call('GET', '/api/settings')).body).toEqual(body)
 })
 
@@ -123,6 +124,17 @@ test.each([
 test.each([
   { fairPayLimitPercent: 1, noRaiseMonths: 1 },
   { fairPayLimitPercent: 100, noRaiseMonths: 120 },
-])('allows the smallest and largest settings %o', async (edge) => {
+  { totalsCurrency: 'EUR' },
+])('allows the settings %o', async (edge) => {
   expect((await call('PATCH', '/api/settings', edge)).body).toMatchObject(edge)
+})
+
+test.each([
+  ['GET', '/api/insights/fair-pay'],
+  ['GET', '/api/insights/cost'],
+  ['GET', '/api/insights/no-raise'],
+  ['GET', '/api/settings'],
+  ['PATCH', '/api/settings'],
+] as const)('%s %s needs a login', async (method, url) => {
+  expect((await app.inject({ method, url })).statusCode).toBe(401)
 })

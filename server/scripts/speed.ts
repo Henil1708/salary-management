@@ -17,6 +17,8 @@ const ROUTES = [
   '/api/insights/fair-pay',
   '/api/insights/cost',
   '/api/insights/no-raise',
+  '/api/settings',
+  '/api/lists',
 ]
 
 const folder = mkdtempSync(join(tmpdir(), 'salary-speed-'))
@@ -33,6 +35,7 @@ try {
   const cookies = { session: login.cookies[0]?.value ?? '' }
 
   const results = []
+  let slowest = 0
   for (const url of ROUTES) {
     const times: number[] = []
     for (let i = 0; i < RUNS; i++) {
@@ -42,12 +45,17 @@ try {
       if (response.statusCode !== 200) throw new Error(`${url} answered ${response.statusCode}`)
     }
     times.sort((a, b) => a - b)
-    const at = (percent: number) => Math.round(times[Math.ceil((RUNS * percent) / 100) - 1] ?? 0)
-    results.push({ url, 'middle (ms)': at(50), '95 of 100 under (ms)': at(95) })
+    const at = (percent: number) => times[Math.ceil((RUNS * percent) / 100) - 1] ?? 0
+    slowest = Math.max(slowest, at(95))
+    results.push({
+      url,
+      'middle (ms)': Math.round(at(50)),
+      '95 of 100 under (ms)': Math.round(at(95)),
+    })
   }
 
   console.table(results)
-  if (results.some((row) => row['95 of 100 under (ms)'] > LIMIT_MS)) {
+  if (slowest > LIMIT_MS) {
     console.error(`Too slow. The goal is ${LIMIT_MS} ms.`)
     process.exitCode = 1
   }
