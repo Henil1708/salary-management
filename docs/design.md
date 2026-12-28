@@ -171,7 +171,7 @@ If it misses the first goal, the first step is to cache the answer until a salar
 - Vercel builds `web/` from `main` only. Other branches are not built, so test versions can
   never write to the live data.
 - The server runs a Docker image, with the SQLite file on a volume.
-- Henil runs a release script that builds `main` on the server, copies the database, starts the new
+- Henil runs a release script that builds `develop` on the server, copies the database, starts the new
   version and checks its health. If the check fails, the old version starts again.
 - The server is released before the web pages, and API changes must keep the old pages working.
 - A daily job copies the database file and keeps 7 copies on the same computer. This protects
