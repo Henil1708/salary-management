@@ -38,7 +38,7 @@ export type EmployeeFilter = {
   page: number
 }
 
-/** The salary is null when the person has not joined yet. */
+/** The salary is null before the joining date, and stays at the last one after the leaving date. */
 export type EmployeeRow = Employee & { amountMinor: number | null; currency: string | null }
 
 const EMPLOYEE_COLUMNS = `
@@ -115,7 +115,8 @@ export function listEmployees(
     .all({ ...values, offset: (filter.page - 1) * PAGE_SIZE })
 
   const rows = people.map((person) => {
-    const salary = currentSalary(buildTimeline(getEntries(db, person.id)), today)
+    const day = person.leftOn && person.leftOn < today ? person.leftOn : today
+    const salary = currentSalary(buildTimeline(getEntries(db, person.id)), day)
     return {
       ...person,
       amountMinor: salary?.amountMinor ?? null,
