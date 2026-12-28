@@ -75,6 +75,12 @@ describe('fair pay', () => {
     expect(result.flagged[0]?.medianMinor).toBe(150.5)
   })
 
+  test('sorts salaries as numbers, also when they have a different number of digits', () => {
+    const result = fairPay(group([900, 950, 1000, 1050, 1300]), 20)
+
+    expect(result.flagged).toMatchObject([{ amountMinor: 1300, medianMinor: 1000 }])
+  })
+
   test('puts the biggest gap first, above or below', () => {
     const result = fairPay(group([1300, 1000, 1000, 1000, 1000, 1000, 500, 1400]), 20)
 
@@ -147,6 +153,13 @@ describe('no raise', () => {
   test('lists a person from the day the full 18 months have passed', () => {
     expect(months('2025-01-15', '2026-07-14')).toEqual([])
     expect(months('2025-01-15', '2026-07-15')).toEqual([18])
+  })
+
+  test('uses the number of months HR chose', () => {
+    const people = [person({ waitingSince: '2025-01-15' })]
+
+    expect(noRaise(people, 12, '2026-01-14')).toEqual([])
+    expect(noRaise(people, 12, '2026-01-15')).toMatchObject([{ monthsWaited: 12 }])
   })
 
   test('counts only full months', () => {
