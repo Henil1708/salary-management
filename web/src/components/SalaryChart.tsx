@@ -41,7 +41,7 @@ export function SalaryChart({ employee }: { employee: Employee }) {
           minTickGap={48}
         />
         <YAxis
-          width={76}
+          width={88}
           tickCount={4}
           tickFormatter={(value: number) => formatShort(value, last.currency)}
           tickLine={false}
