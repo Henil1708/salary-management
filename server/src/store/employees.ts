@@ -6,6 +6,7 @@ import {
   lastRaiseOrStart,
   type SalaryEntry,
 } from '../rules/timeline.ts'
+import { prepareOnce } from './db.ts'
 import { addEntry, ENTRY_COLUMNS, getEntries } from './salary-entries.ts'
 
 const PAGE_SIZE = 50
@@ -52,12 +53,11 @@ export function getCountries(db: Database): Country[] {
 
 export function createEmployee(db: Database, input: NewEmployee): number {
   return db.transaction(() => {
-    const result = db
-      .prepare(
-        `INSERT INTO employees (name, country_code, department, role, level)
-         VALUES (@name, @countryCode, @department, @role, @level)`,
-      )
-      .run(input)
+    const result = prepareOnce(
+      db,
+      `INSERT INTO employees (name, country_code, department, role, level)
+       VALUES (@name, @countryCode, @department, @role, @level)`,
+    ).run(input)
     const employeeId = Number(result.lastInsertRowid)
     addEntry(db, {
       employeeId,

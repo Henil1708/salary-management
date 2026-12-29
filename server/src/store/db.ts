@@ -19,6 +19,20 @@ export function openDb(path: string): Database.Database {
   return db
 }
 
+const saved = new WeakMap<Database.Database, Map<string, Database.Statement>>()
+
+/**
+ * The same statement for the same SQL. For writes that run thousands of times in a row:
+ * a new statement each time needs more memory than the server gives us.
+ */
+export function prepareOnce(db: Database.Database, sql: string): Database.Statement {
+  const statements = saved.get(db) ?? new Map<string, Database.Statement>()
+  saved.set(db, statements)
+  const statement = statements.get(sql) ?? db.prepare(sql)
+  statements.set(sql, statement)
+  return statement
+}
+
 /** Creates every table that is missing, with the countries, rates and settings. */
 export function createTables(db: Database.Database): void {
   db.exec(schema)
