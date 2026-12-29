@@ -377,3 +377,24 @@ they stop. Before this limit, they could crash the app.
 
 **What would change this.** Real salaries, or real attacks. Then a paid server behind a service that
 filters floods.
+
+## 15. New design with shadcn/ui
+
+- **Date:** 2026-12-29
+- **Proposed by:** Henil
+- **Decided by:** Henil. Claude chose the dashboard and the colours
+- **Status:** accepted. Replaces Mantine, which Claude had chosen
+
+**Context.** The app worked and was online, but Henil wanted a better design before sending it.
+
+**Decision.** Rebuild the pages with shadcn/ui, based on its `dashboard-01`: a menu at the side,
+cards for the three pay questions, and the first five people who need a look. Only the pages change.
+The rules, the API and the database stay as they are.
+
+**Why this dashboard (Claude).** HR sees the answers and the people behind them on one screen.
+Dragging rows, sample documents and the time chart were left out, because HR does not need them.
+
+**Cost we accept.** All pages are rebuilt. The code of the shadcn components is now in our
+repository, so we update it ourselves.
+
+**What would change this.** Nothing planned.
