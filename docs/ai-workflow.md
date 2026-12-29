@@ -22,6 +22,8 @@ mistakes.
 | One fixed currency for totals | HR can switch it, because people think in different currencies | [11](decisions.md) |
 | Accepting that a stranger can block the login | Browsers that logged in before get their own tries | [13](decisions.md) |
 | Limits only on the login | Limits on every page, because the app runs on a home computer | [14](decisions.md) |
+| Mantine for the pages | shadcn/ui, and a dashboard as the first page | [15](decisions.md) |
+| A first overview with a lot of text | Rejected, because it looked made by AI. Now it has key numbers and charts | [15](decisions.md) |
 
 ## Instructions that shaped the work
 
@@ -50,6 +52,7 @@ All results are comments on the pull requests. These were worth the most:
 | The page showed a planned raise as the salary of someone who had already left | [#27](../../../pull/27) |
 | Making new example data could lose changes while the server was running | [#25](../../../pull/25) |
 | One SQL command could still overwrite the salary history | [#23](../../../pull/23) |
+| In the new design, a filter chosen right after typing a name was lost | [#43](../../../pull/43) |
 
 ## Tests for the tests
 
@@ -65,7 +68,10 @@ real problem: the list still showed the old salary for a moment after a raise.
   [#36](../../../pull/36), and wrong comments were corrected. Now a pull request stays a draft until
   its review is done.
 - Once, Claude pushed a commit although its check had failed. Since then, one script runs all checks
-  and pushes only when they pass.
+  and pushes only when they pass. The browser test was not part of that script, so during the
+  redesign a commit was pushed while that test failed. It went to a draft and was fixed at once.
+- New example data worked on the laptop, but failed on the server, because the container there is
+  read-only. Nobody had tried that command in the container. No data was lost.
 - One fix caused a new problem: HR could not undo a correction that made two salaries equal. The
   next reviewer found it.
 

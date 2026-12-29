@@ -7,7 +7,7 @@ The HR manager keeps salaries correct here, and gets answers to three questions:
 - **What do we pay in total?** By country and by department, in one currency.
 - **Who has waited too long for a raise?**
 
-![The fair pay page lists people outside the limit, with their salary, the middle salary of their group and the gap](docs/images/screen-fair-pay.png)
+![The overview shows the yearly cost, the number of people, who is outside fair pay and who waits for a raise, with one chart for each question](docs/images/screen-overview.png)
 
 **Live app:** https://salary-management-phi.vercel.app. The password is in the email to Incubyte.
 
@@ -18,11 +18,13 @@ The HR manager keeps salaries correct here, and gets answers to three questions:
 **Old salaries never disappear.** A raise adds a new entry. A mistake is fixed with a correction,
 and the old value stays visible. The database itself refuses to change or delete an entry.
 
-![The history of one employee shows a corrected raise with the new and the old amount](docs/images/screen-history.png)
+![The page of one employee shows the salary over time, and a corrected raise with the new and the old amount](docs/images/screen-history.png)
 
 **A flag means "please check", not "this is wrong".** People are compared with the middle salary of
 their group. Groups under 5 people are not compared, because one salary would change the result too
 much. The page says how many people that leaves out.
+
+![The fair pay page shows everyone outside the limit as a block, below or above the middle salary, and then as a list](docs/images/screen-fair-pay.png)
 
 **Few parts.** One API, one database file and one set of pages. That is enough for one HR manager
 and 10,000 employees.
@@ -72,11 +74,12 @@ Measured on a MacBook with 10,000 employees. The goal was 200 ms.
 
 | Answer                                     | 95 of 100 are faster than |
 | ------------------------------------------ | ------------------------- |
-| List of employees, with search and filters | 12 ms                     |
+| List of employees, with search and filters | 13 ms                     |
 | One employee                               | 1 ms                      |
 | Fair pay                                   | 43 ms                     |
 | Total cost                                 | 43 ms                     |
-| No raise                                   | 56 ms                     |
+| No raise                                   | 57 ms                     |
+| Cost over two years                        | 76 ms                     |
 
 `npm run speed` measures this again.
 
