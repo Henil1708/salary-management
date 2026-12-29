@@ -9,7 +9,9 @@ The HR manager keeps salaries correct here, and gets answers to three questions:
 
 ![The fair pay page lists people outside the limit, with their salary, the middle salary of their group and the gap](docs/images/screen-fair-pay.png)
 
-<!-- Before the release: add the address of the live app and the video here. -->
+**Live app:** https://salary-management-phi.vercel.app. The password is in the email to Incubyte.
+
+<!-- Before the release: add the video here. -->
 
 ## Three ideas behind it
 
