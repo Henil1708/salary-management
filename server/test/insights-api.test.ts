@@ -1,0 +1,140 @@
+import type { FastifyInstance, InjectOptions } from 'fastify'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { openDb } from '../src/store/db.ts'
+import { createEmployee, type NewEmployee, updateEmployee } from '../src/store/employees.ts'
+import { login, testApp } from './app.ts'
+
+let app: FastifyInstance
+let session: string
+let add: (changes?: Partial<NewEmployee>) => number
+let database: ReturnType<typeof openDb>
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-06-15T10:00:00Z') })
+  database = openDb(':memory:')
+  app = testApp(database)
+  session = (await login(app)).cookies[0]?.value ?? ''
+  add = (changes = {}) =>
+    createEmployee(database, {
+      name: 'Asha Rao',
+      countryCode: 'US',
+      department: 'Engineering',
+      role: 'Software Engineer',
+      level: 'Mid',
+      amountMinor: 100_000_00,
+      joinedOn: '2026-01-01',
+      ...changes,
+    })
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+async function call(method: InjectOptions['method'], url: string, payload?: object) {
+  const response = await app.inject({ method, url, payload, cookies: { session } })
+  return { status: response.statusCode, body: response.json() }
+}
+
+test('fair pay follows the limit HR saved', async () => {
+  for (let i = 0; i < 4; i++) add()
+  add({ name: 'High', amountMinor: 130_000_00 })
+  add({ name: 'Alone', role: 'QA Engineer' })
+
+  expect((await call('GET', '/api/insights/fair-pay')).body).toMatchObject({
+    limitPercent: 20,
+    compared: 5,
+    notCompared: 1,
+    flagged: [{ name: 'High', gapPercent: 30, medianMinor: 100_000_00 }],
+  })
+
+  await call('PATCH', '/api/settings', { fairPayLimitPercent: 35 })
+
+  expect((await call('GET', '/api/insights/fair-pay')).body).toMatchObject({
+    limitPercent: 35,
+    flagged: [],
+  })
+})
+
+test('total cost follows the currency HR saved, and names the countries', async () => {
+  add()
+  add({ countryCode: 'JP', department: 'Sales', role: 'Sales Manager', amountMinor: 1_625_700 })
+
+  expect((await call('GET', '/api/insights/cost')).body).toMatchObject({
+    currency: 'USD',
+    asOf: '2026-12-28',
+    totalMinor: 110_000_00,
+    byCountry: [
+      { name: 'United States', people: 1, totalMinor: 100_000_00 },
+      { name: 'Japan', people: 1, totalMinor: 10_000_00 },
+    ],
+    byDepartment: [{ name: 'Engineering' }, { name: 'Sales' }],
+  })
+
+  await call('PATCH', '/api/settings', { totalsCurrency: 'INR' })
+
+  expect((await call('GET', '/api/insights/cost')).body).toMatchObject({
+    currency: 'INR',
+    totalMinor: 10_285_000_00,
+  })
+})
+
+test('no raise follows the number of months HR saved', async () => {
+  add({ name: 'Waiting', joinedOn: '2025-06-15' })
+
+  expect((await call('GET', '/api/insights/no-raise')).body).toEqual({ months: 18, people: [] })
+
+  await call('PATCH', '/api/settings', { noRaiseMonths: 12 })
+
+  expect((await call('GET', '/api/insights/no-raise')).body).toMatchObject({
+    months: 12,
+    people: [{ name: 'Waiting', monthsWaited: 12, waitingSince: '2025-06-15' }],
+  })
+})
+
+test('people who left are not in any answer', async () => {
+  updateEmployee(database, add({ joinedOn: '2020-01-01' }), { leftOn: '2026-06-14' })
+
+  expect((await call('GET', '/api/insights/fair-pay')).body.notCompared).toBe(0)
+  expect((await call('GET', '/api/insights/cost')).body.totalMinor).toBe(0)
+  expect((await call('GET', '/api/insights/no-raise')).body.people).toEqual([])
+})
+
+test('settings keep a change and return all values', async () => {
+  await call('PATCH', '/api/settings', { totalsCurrency: 'INR' })
+  const { status, body } = await call('PATCH', '/api/settings', { noRaiseMonths: 24 })
+
+  expect(status).toBe(200)
+  expect(body).toEqual({ fairPayLimitPercent: 20, noRaiseMonths: 24, totalsCurrency: 'INR' })
+  expect((await call('GET', '/api/settings')).body).toEqual(body)
+})
+
+test.each([
+  { fairPayLimitPercent: 0 },
+  { fairPayLimitPercent: 101 },
+  { fairPayLimitPercent: 12.5 },
+  { noRaiseMonths: 0 },
+  { noRaiseMonths: 121 },
+  { totalsCurrency: 'GBP' },
+  { somethingElse: 1 },
+])('refuses the settings %o', async (wrong) => {
+  expect((await call('PATCH', '/api/settings', wrong)).status).toBe(400)
+  expect((await call('GET', '/api/settings')).body.fairPayLimitPercent).toBe(20)
+})
+
+test.each([
+  { fairPayLimitPercent: 1, noRaiseMonths: 1 },
+  { fairPayLimitPercent: 100, noRaiseMonths: 120 },
+  { totalsCurrency: 'EUR' },
+])('allows the settings %o', async (edge) => {
+  expect((await call('PATCH', '/api/settings', edge)).body).toMatchObject(edge)
+})
+
+test.each([
+  ['GET', '/api/insights/fair-pay'],
+  ['GET', '/api/insights/cost'],
+  ['GET', '/api/insights/no-raise'],
+  ['GET', '/api/settings'],
+  ['PATCH', '/api/settings'],
+] as const)('%s %s needs a login', async (method, url) => {
+  expect((await app.inject({ method, url })).statusCode).toBe(401)
+})
