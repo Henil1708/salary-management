@@ -323,3 +323,57 @@ pull request, including the ones we decide not to fix.
 | One review at the end | Faster and cheaper, but mistakes are found late |
 
 **What would change this.** Reviews that stop finding anything useful.
+
+## 13. When a stranger keeps sending wrong passwords
+
+- **Date:** 2026-12-28
+- **Proposed by:** Claude offered accepting the risk, or giving known browsers their own tries, and recommended accepting it
+- **Decided by:** Henil, who went against the recommendation and chose own tries for known browsers
+- **Status:** accepted
+
+**Context.** Login stops for a short time after 10 wrong passwords in a minute. All visitors were
+counted together. So a stranger who keeps trying could also keep the HR manager out.
+
+**Decision.** A browser that logged in before has its own 10 tries. Other visitors share 10.
+
+**Not chosen**
+
+| Option                       | Reason given in the proposal                              |
+| ---------------------------- | --------------------------------------------------------- |
+| Accept the risk, write it down | No extra code, and the damage is small with invented data |
+
+**Cost we accept.** More code and tests in the login. The first login of a new browser can still be blocked.
+
+**What would change this.** More than one user, or a company login (single sign-on).
+
+## 14. Request limits on every page
+
+- **Date:** 2026-12-29
+- **Proposed by:** Claude said the login limit was enough, and recommended no other limits
+- **Decided by:** Henil, who went against the recommendation
+- **Status:** accepted
+
+**Context.** The app will be public and runs on a computer at Henil's home, next to other apps. Only
+the login had a limit.
+
+**Decision.** One login can send 120 requests a minute, all logins together 600. The API refuses
+requests over 16 KB, and requests that take longer than 10 seconds to arrive. At most 5,000
+connections are open at once. The API can use one processor core at most. Claude chose the numbers.
+
+**Why (Henil).** The app goes public, and someone could attack the home computer with many requests
+or take the data out.
+
+**Not chosen**
+
+| Option | Reason given in the proposal |
+|---|---|
+| Only limit the login | Less code. Everything else already needs a login |
+
+**Cost we accept.** The limits do not stop a very large flood, because it arrives before the app can
+refuse it. They hardly slow down a person who knows the password and copies the data, because the
+"no raise" page can list everyone in one request. Such a person can also use up the 600 requests and
+block HR. The data is invented. A stranger who holds 5,000 connections open blocks everyone until
+they stop. Before this limit, they could crash the app.
+
+**What would change this.** Real salaries, or real attacks. Then a paid server behind a service that
+filters floods.
