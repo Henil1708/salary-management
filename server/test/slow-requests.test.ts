@@ -38,3 +38,13 @@ test.each([
   },
   2_000,
 )
+
+test('gives a request 10 seconds, and keeps at most 5,000 connections open', () => {
+  app = buildApp({ db: openDb(':memory:'), passwordHash: 'not used', cookieSecret: 'not used' })
+
+  expect(app.server).toMatchObject({
+    requestTimeout: 10_000,
+    headersTimeout: 10_000,
+    maxConnections: 5_000,
+  })
+})

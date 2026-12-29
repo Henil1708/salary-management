@@ -372,7 +372,8 @@ or take the data out.
 **Cost we accept.** The limits do not stop a very large flood, because it arrives before the app can
 refuse it. They hardly slow down a person who knows the password and copies the data, because the
 "no raise" page can list everyone in one request. Such a person can also use up the 600 requests and
-block HR. The data is invented.
+block HR. The data is invented. A stranger who holds 5,000 connections open blocks everyone until
+they stop. Before this limit, they could crash the app.
 
 **What would change this.** Real salaries, or real attacks. Then a paid server behind a service that
 filters floods.
