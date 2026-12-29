@@ -26,17 +26,20 @@ const db = openDb(join(folder, 'speed.db'))
 try {
   seed(db)
   const password = 'only-for-the-speed-test'
-  const app = buildApp({
-    db,
-    passwordHash: await hashPassword(password),
-    cookieSecret: 'only-for-the-speed-test-32-characters',
-  })
-  const login = await app.inject({ method: 'POST', url: '/api/login', payload: { password } })
-  const cookies = { session: login.cookies[0]?.value ?? '' }
+  const passwordHash = await hashPassword(password)
 
   const results = []
   let slowest = 0
   for (const url of ROUTES) {
+    // A new app for every page, because one login can send only 120 requests a minute.
+    const app = buildApp({
+      db,
+      passwordHash,
+      cookieSecret: 'only-for-the-speed-test-32-characters',
+    })
+    const login = await app.inject({ method: 'POST', url: '/api/login', payload: { password } })
+    const cookies = { session: login.cookies[0]?.value ?? '' }
+
     const times: number[] = []
     for (let i = 0; i < RUNS; i++) {
       const start = performance.now()

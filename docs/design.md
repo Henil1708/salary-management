@@ -136,6 +136,10 @@ Every route except login and health needs a login. Errors have one shape: `{ "er
   A new password ends every session and forgets every browser.
   **Known limit:** a stranger who keeps sending wrong passwords can still block the first login of a
   new browser. A real company would use its own single sign-on instead.
+- One login can send 120 requests a minute, all logins together 600. Strangers are refused before
+  the database is used. Big or slow requests are refused too, and at most 5,000 connections are open at once ([decision 14](decisions.md)).
+- On the server, the API can use one processor core and 512 MB of memory, and so can the daily copy.
+  So they cannot slow down the other apps much. **Known limit:** a very large flood can still fill the internet connection.
 - Reviewers get the demo password in the email to Incubyte, not in the repository. All data is invented.
 - All input is checked at the API. All SQL uses parameters.
 

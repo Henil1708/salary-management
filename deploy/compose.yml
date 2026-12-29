@@ -9,6 +9,9 @@ x-app: &app
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   mem_limit: 512m
+  # Under heavy traffic this app gets slow, not the other apps on the computer.
+  cpus: 1
+  pids_limit: 128
   logging:
     driver: json-file
     options: { max-size: "10m", max-file: "3" }
