@@ -7,11 +7,11 @@ The HR manager keeps salaries correct here, and gets answers to three questions:
 - **What do we pay in total?** By country and by department, in one currency.
 - **Who has waited too long for a raise?**
 
-![The overview shows the yearly cost, the number of people, who is outside fair pay and who waits for a raise, with one chart for each question](docs/images/screen-overview.png)
+![A tour of the app: the overview, fair pay, a raise, a corrected mistake, the total cost and who waits for a raise](docs/images/tour.gif)
 
 **Live app:** https://salary-management-phi.vercel.app. The password is in the email to Incubyte.
 
-<!-- Before the release: add the video here. -->
+**Video:** [the same tour in one minute](docs/demo.mp4), larger and slower. It has captions and no sound.
 
 ## Three ideas behind it
 
