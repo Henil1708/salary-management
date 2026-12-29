@@ -1,10 +1,15 @@
-import { Button, Group, NativeSelect, Stack, TextInput, Title } from '@mantine/core'
 import { type FormEvent, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { api } from '../api.ts'
 import { DetailsFields } from '../components/DetailsFields.tsx'
 import { ErrorMessage } from '../components/ErrorMessage.tsx'
 import { MoneyInput, type TypedAmount } from '../components/MoneyInput.tsx'
+import { PageTitle } from '../components/Page.tsx'
+import { SaveButton } from '../components/SaveButton.tsx'
+import { SelectField } from '../components/SelectField.tsx'
+import { TextField } from '../components/TextField.tsx'
 import { toMinor } from '../money.ts'
 import { useLists, useSaveEmployee } from '../queries.ts'
 
@@ -33,49 +38,47 @@ export function AddEmployee() {
   }
 
   return (
-    <form onSubmit={submit}>
-      <Stack maw="28rem">
-        <Title order={1}>Add employee</Title>
-        <DetailsFields
-          value={details}
-          onChange={(changes) => setDetails({ ...details, ...changes })}
-        />
-        <NativeSelect
-          label="Country"
-          description="Decides the currency, and cannot be changed later."
-          required
-          data={[
-            { value: '', label: 'Choose' },
-            ...countries.map(({ code, name }) => ({ value: code, label: name })),
-          ]}
-          value={countryCode}
-          onChange={(event) => setCountryCode(event.currentTarget.value)}
-        />
-        {currency && (
-          <MoneyInput
-            label="Salary per year"
-            currency={currency}
-            value={amount}
-            onChange={setAmount}
+    <form onSubmit={submit} className="max-w-3xl space-y-4">
+      <PageTitle title="Add employee" />
+      <Card>
+        <CardContent className="grid gap-5 sm:grid-cols-2">
+          <DetailsFields
+            value={details}
+            onChange={(changes) => setDetails({ ...details, ...changes })}
           />
-        )}
-        <TextInput
-          type="date"
-          label="Joining date"
-          required
-          value={joinedOn}
-          onChange={(event) => setJoinedOn(event.currentTarget.value)}
-        />
-        <ErrorMessage error={save.error} />
-        <Group>
-          <Button type="submit" loading={save.isPending}>
-            Add employee
-          </Button>
-          <Button variant="default" component={Link} to="/employees">
-            Back to employees
-          </Button>
-        </Group>
-      </Stack>
+          <SelectField
+            label="Country"
+            description="Decides the currency, and cannot be changed later."
+            required
+            empty="Choose"
+            options={countries.map(({ code, name }) => ({ value: code, label: name }))}
+            value={countryCode}
+            onChange={setCountryCode}
+          />
+          <TextField
+            type="date"
+            label="Joining date"
+            required
+            value={joinedOn}
+            onChange={setJoinedOn}
+          />
+          {currency && (
+            <MoneyInput
+              label="Salary per year"
+              currency={currency}
+              value={amount}
+              onChange={setAmount}
+            />
+          )}
+        </CardContent>
+      </Card>
+      <ErrorMessage error={save.error} />
+      <div className="flex gap-2">
+        <SaveButton saving={save.isPending}>Add employee</SaveButton>
+        <Button variant="outline" asChild>
+          <Link to="/employees">Back to employees</Link>
+        </Button>
+      </div>
     </form>
   )
 }

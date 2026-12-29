@@ -1,5 +1,5 @@
 import type { Database } from 'better-sqlite3'
-import type { PaidPerson } from '../rules/people.ts'
+import type { PaidPerson, SalaryPeriod } from '../rules/people.ts'
 import {
   buildTimeline,
   currentSalary,
@@ -160,4 +160,21 @@ export function loadPaidPeople(db: Database, today: string): PaidPerson[] {
       waitingSince: lastRaiseOrStart(timeline, today),
     }
   })
+}
+
+/** Every salary of everyone, also of people who left. */
+export function loadSalaryPeriods(db: Database): SalaryPeriod[] {
+  const leavingDates = new Map(
+    db.prepare<[], [number, string | null]>('SELECT id, left_on FROM employees').raw().all(),
+  )
+  const entries = db.prepare<[], SalaryEntry>(`SELECT ${ENTRY_COLUMNS} FROM salary_entries s`).all()
+  return [...Map.groupBy(entries, (entry) => entry.employeeId)].flatMap(([id, own]) =>
+    buildTimeline(own).map(({ amountMinor, currency, effectiveOn }, index, timeline) => ({
+      amountMinor,
+      currency,
+      from: effectiveOn,
+      nextFrom: timeline[index + 1]?.effectiveOn,
+      leftOn: leavingDates.get(id) ?? null,
+    })),
+  )
 }

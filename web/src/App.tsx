@@ -1,4 +1,3 @@
-import { MantineProvider } from '@mantine/core'
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
@@ -12,31 +11,25 @@ import { Login, type LoginState } from './pages/Login.tsx'
 import { NoRaise } from './pages/NoRaise.tsx'
 import { Overview } from './pages/Overview.tsx'
 import { TotalCost } from './pages/TotalCost.tsx'
-import { theme } from './theme.ts'
-
-// Without this, tests would wait for every window to fade in and out.
-const isTest = import.meta.env.MODE === 'test'
 
 export function App() {
   const queryClient = useSessionAwareClient()
   return (
-    <MantineProvider theme={theme} forceColorScheme="light" env={isTest ? 'test' : 'default'}>
-      <QueryClientProvider client={queryClient}>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route element={<Shell />}>
-            <Route index element={<Overview />} />
-            <Route path="employees" element={<Employees />} />
-            <Route path="employees/new" element={<AddEmployee />} />
-            <Route path="employees/:id" element={<EmployeePage />} />
-            <Route path="fair-pay" element={<FairPay />} />
-            <Route path="cost" element={<TotalCost />} />
-            <Route path="no-raise" element={<NoRaise />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Route>
-        </Routes>
-      </QueryClientProvider>
-    </MantineProvider>
+    <QueryClientProvider client={queryClient}>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route element={<Shell />}>
+          <Route index element={<Overview />} />
+          <Route path="employees" element={<Employees />} />
+          <Route path="employees/new" element={<AddEmployee />} />
+          <Route path="employees/:id" element={<EmployeePage />} />
+          <Route path="fair-pay" element={<FairPay />} />
+          <Route path="cost" element={<TotalCost />} />
+          <Route path="no-raise" element={<NoRaise />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </QueryClientProvider>
   )
 }
 

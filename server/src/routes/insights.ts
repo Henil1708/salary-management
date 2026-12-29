@@ -3,8 +3,8 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { fairPay } from '../rules/fair-pay.ts'
 import { noRaise } from '../rules/no-raise.ts'
-import { totalCost } from '../rules/total-cost.ts'
-import { getCountries, loadPaidPeople } from '../store/employees.ts'
+import { costHistory, totalCost } from '../rules/total-cost.ts'
+import { getCountries, loadPaidPeople, loadSalaryPeriods } from '../store/employees.ts'
 import { getRates, getSettings, updateSettings } from '../store/settings.ts'
 import { today } from '../today.ts'
 
@@ -33,6 +33,12 @@ export function addInsightRoutes(app: FastifyInstance, db: Database): void {
         name: countryNames.get(row.name) ?? row.name,
       })),
     }
+  })
+
+  app.get('/api/insights/cost-history', () => {
+    const { totalsCurrency } = getSettings(db)
+    const months = costHistory(loadSalaryPeriods(db), getRates(db), totalsCurrency, today(), 24)
+    return { currency: totalsCurrency, months }
   })
 
   app.get('/api/insights/no-raise', () => {

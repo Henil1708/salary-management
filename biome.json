@@ -17,5 +17,21 @@
   },
   "files": {
     "includes": ["**", "!docs"]
-  }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["web/src/components/ui/**", "web/src/hooks/**"],
+      "linter": {
+        "enabled": false
+      },
+      "assist": {
+        "enabled": false
+      }
+    }
+  ]
 }

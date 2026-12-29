@@ -17,6 +17,7 @@ const ROUTES = [
   '/api/insights/fair-pay',
   '/api/insights/cost',
   '/api/insights/no-raise',
+  '/api/insights/cost-history',
   '/api/settings',
   '/api/lists',
 ]

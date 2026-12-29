@@ -1,5 +1,5 @@
-import { Button, Text, TextInput } from '@mantine/core'
 import { useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { api, type Employee, type HistoryItem } from '../api.ts'
 import { formatDate } from '../dates.ts'
 import { formatMoney, toMajor, toMinor } from '../money.ts'
@@ -7,6 +7,7 @@ import { useSaveEmployee } from '../queries.ts'
 import { DetailsFields } from './DetailsFields.tsx'
 import { FormModal } from './FormModal.tsx'
 import { MoneyInput, type TypedAmount } from './MoneyInput.tsx'
+import { TextField } from './TextField.tsx'
 
 type FormProps = { employee: Employee; onClose: () => void }
 
@@ -36,20 +37,14 @@ export function SalaryForm({
       onSubmit={() => save.mutate(undefined)}
       onClose={onClose}
     >
-      {entry && <Text>The old values stay in the history.</Text>}
+      {entry && <p className="text-sm">The old values stay in the history.</p>}
       <MoneyInput
         label="New salary per year"
         currency={currency}
         value={amount}
         onChange={setAmount}
       />
-      <TextInput
-        type="date"
-        label="From"
-        required
-        value={effectiveOn}
-        onChange={(event) => setEffectiveOn(event.currentTarget.value)}
-      />
+      <TextField type="date" label="From" required value={effectiveOn} onChange={setEffectiveOn} />
       <ReasonInput value={reason} onChange={setReason} />
     </FormModal>
   )
@@ -81,10 +76,10 @@ export function CancelRaiseForm({
       onSubmit={() => save.mutate(undefined)}
       onClose={onClose}
     >
-      <Text>
+      <p className="text-sm">
         {employee.name} goes back to {formatMoney(amountBefore, entry.currency)} from{' '}
         {formatDate(entry.effectiveOn)}. The raise stays in the history as cancelled.
-      </Text>
+      </p>
       <ReasonInput value={reason} onChange={setReason} />
     </FormModal>
   )
@@ -105,19 +100,19 @@ export function LeavingDateForm({ employee, onClose }: FormProps) {
       onSubmit={() => save.mutate(leftOn)}
       onClose={onClose}
     >
-      <TextInput
+      <TextField
         type="date"
         label="Last day"
         description="After this day, the person is not counted any more."
         required
         value={leftOn}
-        onChange={(event) => setLeftOn(event.currentTarget.value)}
+        onChange={setLeftOn}
       />
       {employee.leftOn && (
         <Button
-          variant="light"
-          color="red"
-          loading={save.isPending}
+          type="button"
+          variant="destructive"
+          disabled={save.isPending}
           onClick={() => save.mutate(null)}
         >
           Remove leaving date
@@ -149,13 +144,5 @@ export function DetailsForm({ employee, onClose }: FormProps) {
 }
 
 function ReasonInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  return (
-    <TextInput
-      label="Reason"
-      required
-      maxLength={200}
-      value={value}
-      onChange={(event) => onChange(event.currentTarget.value)}
-    />
-  )
+  return <TextField label="Reason" required maxLength={200} value={value} onChange={onChange} />
 }

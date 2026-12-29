@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test } from 'vitest'
+import { expect, onTestFinished, test, vi } from 'vitest'
 import { type Answer, LISTS, openApp } from './app.tsx'
 
 const lists: Record<string, Answer> = { 'GET /api/lists': { body: LISTS } }
@@ -33,6 +33,12 @@ const cost = {
   ],
   byDepartment: [{ name: 'Engineering', people: 18, totalMinor: 900_000_00 }],
 }
+const months = Array.from({ length: 25 }, (_, index) => ({
+  date: `${2024 + Math.floor((index + 11) / 12)}-${String(((index + 11) % 12) + 1).padStart(2, '0')}-28`,
+  people: 12 + index,
+  totalMinor: (600_000 + index * 12_500) * 100,
+}))
+const costHistory = { currency: 'USD', months }
 const noRaise = { months: 18, people: [{ ...meera, monthsWaited: 30 }] }
 
 const row = async (name: string) =>
@@ -46,8 +52,7 @@ test('fair pay lists the person, the group and the gap, and who was not compared
   expect(text).toContain('INR 18,00,000')
   expect(text).toContain('INR 30,00,000')
   expect(text).toContain('40% below')
-  const dot = (await row('Meera Kulkarni')).querySelector<HTMLElement>('.gap-dot')
-  expect(dot?.className).toContain('below')
+  const dot = (await row('Meera Kulkarni')).querySelector<HTMLElement>('[data-testid="gap-dot"]')
   expect(Number.parseFloat(dot?.style.left ?? '')).toBeLessThan(50)
   expect(screen.getByText(/94 people were not compared/)).toBeTruthy()
 })
@@ -157,23 +162,62 @@ test('a refused setting shows the reason', async () => {
   expect(await screen.findByText('Too many months')).toBeTruthy()
 })
 
-test('the overview answers the three questions and links to each page', async () => {
+const overview: Record<string, Answer> = {
+  ...lists,
+  'GET /api/insights/fair-pay': { body: fairPay },
+  'GET /api/insights/cost': { body: cost },
+  'GET /api/insights/cost-history': { body: costHistory },
+  'GET /api/insights/no-raise': { body: noRaise },
+}
+const kpi = async (name: string) => plain((await screen.findByText(name)).parentElement)
+
+test('the overview shows the key numbers, and the change in one year', async () => {
+  openApp('/', overview)
+  await screen.findByText(/within 20%/)
+
+  expect(await kpi('Yearly cost')).toBe('Yearly costUSD 900K20% in a year')
+  expect(await kpi('People')).toBe('People3612 in a year')
+  expect(await kpi('Outside fair pay')).toBe('Outside fair pay11 below0 above')
+  expect(await kpi('Waiting for a raise')).toBe('Waiting for a raise12.8% of all people')
+})
+
+test('the overview says when the cost went down', async () => {
+  const lower = months.map((month, index) => (index === 24 ? { ...month, totalMinor: 1 } : month))
   openApp('/', {
-    ...lists,
-    'GET /api/insights/fair-pay': { body: fairPay },
-    'GET /api/insights/cost': { body: cost },
-    'GET /api/insights/no-raise': { body: noRaise },
+    ...overview,
+    'GET /api/insights/cost-history': { body: { currency: 'USD', months: lower } },
   })
 
-  const answer = async (name: string) =>
-    plain((await screen.findByRole('link', { name })).closest('section'))
+  expect(await screen.findByLabelText('Down')).toBeTruthy()
+})
+
+test('every picture on the overview opens the full answer', async () => {
+  openApp('/', overview)
   await screen.findByText(/28 Dec 2026/)
-  expect(await answer('Is our pay fair?')).toContain('1 person')
-  expect(await answer('What do we pay in total?')).toContain('USD 900,000')
-  expect(await answer('Who has waited too long for a raise?')).toContain('1 person')
-  expect(screen.getByRole('link', { name: 'Is our pay fair?' }).getAttribute('href')).toBe(
-    '/fair-pay',
-  )
+
+  const target = (name: string) => screen.getByRole('link', { name }).getAttribute('href')
+  expect(target('Is our pay fair?')).toBe('/fair-pay')
+  expect(target('What do we pay in total?')).toBe('/cost')
+  expect(target('Who has waited too long for a raise?')).toBe('/no-raise')
+})
+
+test('the pictures say the same in words, for people who cannot see them', async () => {
+  openApp('/', overview)
+
+  expect(
+    await screen.findByRole('img', {
+      name: /USD.600K in Dec 2024, USD.900K in Dec 2026/,
+    }),
+  ).toBeTruthy()
+  expect(await screen.findByRole('img', { name: /30 to 32 months: 1 person/ })).toBeTruthy()
+})
+
+test('a block in the fair pay picture opens that person', async () => {
+  openApp('/', overview)
+
+  const block = await screen.findByTitle('Meera Kulkarni, 40% below')
+  expect(block.getAttribute('href')).toBe('/employees/1')
+  expect(screen.getByText('9,905')).toBeTruthy()
 })
 
 test('one answer that fails does not hide the others', async () => {
@@ -181,6 +225,7 @@ test('one answer that fails does not hide the others', async () => {
     ...lists,
     'GET /api/insights/fair-pay': { status: 500, body: { error: 'Something went wrong.' } },
     'GET /api/insights/cost': { body: cost },
+    'GET /api/insights/cost-history': { body: costHistory },
     'GET /api/insights/no-raise': { body: noRaise },
   })
 
@@ -188,12 +233,13 @@ test('one answer that fails does not hide the others', async () => {
   expect(await screen.findByText(/28 Dec 2026/)).toBeTruthy()
 })
 
-test('when the session ends during three calls, login still says so', async () => {
+test('when the session ends during four calls, login still says so', async () => {
   const ended: Answer = { status: 401, body: { error: 'Please log in.' } }
   openApp('/', {
     ...lists,
     'GET /api/insights/fair-pay': ended,
     'GET /api/insights/cost': ended,
+    'GET /api/insights/cost-history': ended,
     'GET /api/insights/no-raise': ended,
   })
 
@@ -203,21 +249,24 @@ test('when the session ends during three calls, login still says so', async () =
 const patched = (fetch: ReturnType<typeof openApp>['fetch']) =>
   fetch.mock.calls.filter((call) => call[1]?.method === 'PATCH').map((call) => call[1]?.body)
 
-test.each(['17.5', '500', '0', '-5'])('a limit of %s is refused, not changed', async (typed) => {
-  const { fetch } = openApp('/fair-pay', {
-    ...lists,
-    'GET /api/insights/fair-pay': { body: fairPay },
-  })
-  const field = await screen.findByLabelText<HTMLInputElement>('Limit in percent')
+test.each(['17.5', '500', '0', '-5', '1e1'])(
+  'a limit of %s is refused, not changed',
+  async (typed) => {
+    const { fetch } = openApp('/fair-pay', {
+      ...lists,
+      'GET /api/insights/fair-pay': { body: fairPay },
+    })
+    const field = await screen.findByLabelText<HTMLInputElement>('Limit in percent')
 
-  await userEvent.clear(field)
-  await userEvent.type(field, typed)
-  await userEvent.click(screen.getByRole('button', { name: 'Save limit' }))
+    await userEvent.clear(field)
+    await userEvent.type(field, typed)
+    await userEvent.click(screen.getByRole('button', { name: 'Save limit' }))
 
-  expect(screen.getByText('Please type a whole number from 1 to 100.')).toBeTruthy()
-  expect(field.value).toBe(typed)
-  expect(patched(fetch)).toEqual([])
-})
+    expect(screen.getByText('Please type a whole number from 1 to 100.')).toBeTruthy()
+    expect(field.value).toBe(typed)
+    expect(patched(fetch)).toEqual([])
+  },
+)
 
 test('the months are saved as months', async () => {
   const { fetch } = openApp('/no-raise', {
@@ -268,7 +317,7 @@ test('departments have their own table, and bars compare with the largest', asyn
   const departments = within(await screen.findByRole('table', { name: 'By department' }))
   expect(plain(departments.getByRole('row', { name: /Engineering/ }))).toMatch(/18.*USD 900,000/)
   const india = screen.getByRole('row', { name: /India/ })
-  expect(india.querySelector<HTMLElement>('.cost-bar')?.style.width).toBe('50%')
+  expect(india.querySelector<HTMLElement>('[data-testid="cost-bar"]')?.style.width).toBe('50%')
 })
 
 test('total cost says when nobody is paid', async () => {
@@ -313,13 +362,11 @@ test('a limit of one month is written as one month', async () => {
 
 test('the overview uses the limit from the settings', async () => {
   openApp('/', {
-    ...lists,
+    ...overview,
     'GET /api/insights/fair-pay': { body: { ...fairPay, limitPercent: 35 } },
-    'GET /api/insights/cost': { body: cost },
-    'GET /api/insights/no-raise': { body: noRaise },
   })
 
-  expect(await screen.findByText(/more than 35% above/)).toBeTruthy()
+  expect(await screen.findByText('within 35%')).toBeTruthy()
 })
 
 test('a failed refresh keeps the answer on the page', async () => {
@@ -333,4 +380,97 @@ test('a failed refresh keeps the answer on the page', async () => {
 
   expect(await screen.findByText('Something went wrong.')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Meera Kulkarni' })).toBeTruthy()
+})
+
+const block = (name: string) =>
+  document.querySelector<HTMLElement>(`a[title^="${name}"]`) as HTMLElement
+const leftOf = (name: string) => Number.parseFloat(block(name).parentElement?.style.left ?? '')
+
+test('the fair pay picture puts low pay left and high pay right, in two colours', async () => {
+  const ravi = { ...meera, id: 2, name: 'Ravi Rao', medianMinor: 100, gapPercent: 25 }
+  openApp('/fair-pay', {
+    ...lists,
+    'GET /api/insights/fair-pay': {
+      body: { ...fairPay, flagged: [...fairPay.flagged, ravi] },
+    },
+  })
+  await row('Ravi Rao')
+
+  expect(leftOf('Meera Kulkarni')).toBeLessThan(50)
+  expect(leftOf('Ravi Rao')).toBeGreaterThan(50)
+  expect(block('Meera Kulkarni').className).toContain('bg-chart-2')
+  expect(block('Ravi Rao').className).toContain('bg-chart-3')
+})
+
+test.each([1, 5, 20, 100])(
+  'with a limit of %i, nobody is drawn inside it',
+  async (limitPercent) => {
+    const near = { ...meera, name: 'Near Limit', gapPercent: limitPercent + 0.1 }
+    const far = { ...meera, id: 2, name: 'Far Away', gapPercent: 480 }
+    openApp('/fair-pay', {
+      ...lists,
+      'GET /api/insights/fair-pay': { body: { ...fairPay, limitPercent, flagged: [near, far] } },
+    })
+    await row('Near Limit')
+
+    const band = screen.getByTestId('fair-band')
+    const bandEnd = 100 - Number.parseFloat(band.style.right)
+    expect(leftOf('Near Limit')).toBeGreaterThanOrEqual(bandEnd - 0.001)
+    expect(leftOf('Far Away')).toBeGreaterThanOrEqual(bandEnd - 0.001)
+    expect(leftOf('Far Away')).toBeLessThan(100)
+  },
+)
+
+test('the last bar holds everyone who waited longest', async () => {
+  const people = [18, 38, 39, 70].map((monthsWaited, id) => ({ ...meera, id, monthsWaited }))
+  openApp('/no-raise', {
+    ...lists,
+    'GET /api/insights/no-raise': { body: { months: 18, people } },
+  })
+
+  const chart = await screen.findByRole('img', { name: /18 to 20 months: 1 person/ })
+  expect(chart.getAttribute('aria-label')).toContain('36 to 38 months: 1 person')
+  expect(chart.getAttribute('aria-label')).toContain('39 months or more: 2 people')
+})
+
+test('a key number that failed says so', async () => {
+  const failed = { status: 500, body: { error: 'Something went wrong.' } }
+  openApp('/', {
+    ...lists,
+    'GET /api/insights/cost-history': failed,
+    'GET /api/insights/cost': { body: cost },
+    'GET /api/insights/fair-pay': { body: fairPay },
+    'GET /api/insights/no-raise': { body: noRaise },
+  })
+
+  // The yearly cost and the number of people come from the same call.
+  expect(await screen.findAllByText('Not available')).toHaveLength(2)
+})
+
+test('the keyboard shortcut of shadcn does not hide the menu', async () => {
+  openApp('/no-raise', { ...lists, 'GET /api/insights/no-raise': { body: noRaise } })
+  await row('Meera Kulkarni')
+
+  await userEvent.keyboard('{Control>}b{/Control}')
+
+  expect(document.querySelector('[data-slot="sidebar"]')?.getAttribute('data-state')).toBe(
+    'expanded',
+  )
+})
+
+test('on a phone, the menu closes after a choice', async () => {
+  vi.stubGlobal('innerWidth', 390)
+  onTestFinished(() => void vi.stubGlobal('innerWidth', 1024))
+  openApp('/no-raise', {
+    ...lists,
+    'GET /api/insights/no-raise': { body: noRaise },
+    'GET /api/insights/fair-pay': { body: fairPay },
+  })
+  await row('Meera Kulkarni')
+  await userEvent.click(screen.getByRole('button', { name: 'Open the menu' }))
+
+  await userEvent.click(await screen.findByRole('link', { name: 'Fair pay' }))
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(await screen.findByRole('heading', { name: 'Fair pay' })).toBeTruthy()
 })

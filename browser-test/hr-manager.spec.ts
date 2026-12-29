@@ -17,7 +17,7 @@ test('HR finds someone who is paid too little and gives them a raise', async ({ 
 
   await page.getByRole('button', { name: 'Record a raise' }).click()
   await page.getByLabel('New salary per year').fill('3200000')
-  await page.getByLabel('From').fill(new Date().toISOString().slice(0, 10))
+  await page.getByRole('dialog').getByLabel('From').fill(new Date().toISOString().slice(0, 10))
   await page.getByLabel('Reason').fill('Paid less than others in the same job')
   await page.getByRole('button', { name: 'Save raise' }).click()
 
