@@ -14,6 +14,8 @@ declare module 'fastify' {
 const SESSION_SECONDS = 8 * 60 * 60
 const BROWSER_SECONDS = 90 * 24 * 60 * 60
 const MAX_WRONG = 10
+const MAX_REQUESTS = 120
+const MAX_REQUESTS_TOGETHER = 600
 const MINUTE = 60_000
 
 const loginBody = z.object({ password: z.string().max(MAX_PASSWORD_LENGTH) })
@@ -25,12 +27,22 @@ export function addAuth(app: FastifyInstance, { passwordHash, cookieSecret }: Au
   // With the password in it, a new password ends every session and forgets every browser.
   app.register(cookie, { secret: cookieSecret + passwordHash })
 
+  // Strangers are not counted: they are refused before any work is done.
+  let requests: { session: string; time: number }[] = []
+
   app.addHook('onRequest', async (request, reply) => {
     if (request.routeOptions.config.public || request.is404) return
     const session = request.unsignCookie(request.cookies.session ?? '')
     if (!session.valid || !(Number(session.value) > Date.now())) {
       return reply.code(401).send({ error: 'Please log in.' })
     }
+    const now = performance.now()
+    requests = requests.filter(({ time }) => time > now - MINUTE)
+    const own = requests.filter((other) => other.session === session.value)
+    if (own.length >= MAX_REQUESTS || requests.length >= MAX_REQUESTS_TOGETHER) {
+      return reply.code(429).send({ error: 'Too many requests. Please wait a minute.' })
+    }
+    requests.push({ session: session.value, time: now })
   })
 
   // Browsers that logged in before are counted alone, so a stranger cannot block them. All others

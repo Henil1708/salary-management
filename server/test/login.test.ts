@@ -244,3 +244,59 @@ test('the password is never part of the hash text', async () => {
   expect(first).not.toContain(PASSWORD)
   expect(first).not.toBe(second)
 })
+
+describe('too many requests', () => {
+  async function send(session: string, count: number): Promise<number[]> {
+    const codes: number[] = []
+    for (let i = 0; i < count; i++) codes.push((await open(session)).statusCode)
+    return codes
+  }
+
+  test('one login can send 120 a minute, and another login still works', async () => {
+    const first = await newSession()
+    vi.advanceTimersByTime(1)
+    const second = await newSession()
+
+    expect(new Set(await send(first, 120))).toEqual(new Set([200]))
+    const refused = await open(first)
+    expect(refused.statusCode).toBe(429)
+    expect(refused.json()).toEqual({ error: 'Too many requests. Please wait a minute.' })
+    expect((await open(second)).statusCode).toBe(200)
+
+    vi.advanceTimersByTime(60_000)
+    expect((await open(first)).statusCode).toBe(200)
+  })
+
+  test('all logins together can send 600 a minute', async () => {
+    for (let i = 0; i < 5; i++) {
+      expect(new Set(await send(await newSession(), 120))).toEqual(new Set([200]))
+      vi.advanceTimersByTime(1)
+    }
+
+    expect((await open(await newSession())).statusCode).toBe(429)
+  })
+
+  test('strangers do not use up the requests of people who are logged in', async () => {
+    const session = await newSession()
+    for (let i = 0; i < 700; i++) await open('made-up')
+
+    expect((await open()).statusCode).toBe(401)
+    expect((await open(session)).statusCode).toBe(200)
+  })
+
+  test('the health check always answers, so a release does not fail', async () => {
+    for (let i = 0; i < 700; i++) await app.inject('/api/health')
+
+    expect((await app.inject('/api/health')).statusCode).toBe(200)
+  })
+
+  test('refuses a request that is much bigger than any form', async () => {
+    const response = await login(app, 'x'.repeat(20_000))
+
+    expect(response.statusCode).toBe(413)
+  })
+
+  test('closes a connection that sends its request too slowly', () => {
+    expect(app.server.requestTimeout).toBe(10_000)
+  })
+})

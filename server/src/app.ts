@@ -9,7 +9,7 @@ type AppOptions = AuthOptions & { db: Database; logger?: boolean }
 
 /** Builds the API without opening a port, so tests can call it directly. */
 export function buildApp({ db, logger = false, ...auth }: AppOptions): FastifyInstance {
-  const app = Fastify({ logger })
+  const app = Fastify({ logger, bodyLimit: 16 * 1024, requestTimeout: 10_000 })
 
   // Salaries must not stay in a browser or in Vercel's cache.
   app.addHook('onRequest', async (_request, reply) => {
