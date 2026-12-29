@@ -1,101 +1,139 @@
 import type { UseQueryResult } from '@tanstack/react-query'
-import { ArrowRightIcon } from 'lucide-react'
+import { ArrowRightIcon, TrendingDownIcon, TrendingUpIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { Spinner } from '@/components/ui/spinner'
-import type { Cost, PaidPerson } from '../api.ts'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import type { Cost, CostHistory, FairPay } from '../api.ts'
+import { CostChart } from '../components/CostChart.tsx'
 import { ErrorMessage } from '../components/ErrorMessage.tsx'
-import { GapStrip } from '../components/GapStrip.tsx'
+import { GapChart } from '../components/GapChart.tsx'
+import { WaitChart } from '../components/WaitChart.tsx'
 import { formatDate } from '../dates.ts'
-import { formatMoney, formatTotal } from '../money.ts'
-import { countMonths, countPeople, formatGap } from '../numbers.ts'
-import { useCost, useFairPay, useLists, useNoRaise } from '../queries.ts'
+import { formatShort } from '../money.ts'
+import { countPeople } from '../numbers.ts'
+import { useCost, useCostHistory, useFairPay, useNoRaise } from '../queries.ts'
 
-const FIRST = 5
+const percent = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 })
 
 export function Overview() {
-  const fairPay = useFairPay()
+  const history = useCostHistory()
   const cost = useCost()
+  const fairPay = useFairPay()
   const noRaise = useNoRaise()
+  const now = history.data?.months.at(-1)
+  const yearAgo = history.data?.months.at(-13)
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>
+
+      <dl className="grid grid-cols-2 overflow-hidden rounded-xl border lg:grid-cols-4 lg:divide-x [&>div]:max-lg:nth-[-n+2]:border-b [&>div]:max-lg:odd:border-r">
+        <Kpi
+          name="Yearly cost"
+          value={now && history.data && formatShort(now.totalMinor, history.data.currency)}
+        >
+          {now && yearAgo && yearAgo.totalMinor > 0 && (
+            <Change
+              amount={now.totalMinor - yearAgo.totalMinor}
+              text={percent.format(Math.abs(now.totalMinor / yearAgo.totalMinor - 1))}
+            />
+          )}
+        </Kpi>
+        <Kpi name="People" value={now?.people.toLocaleString('en')}>
+          {now && yearAgo && (
+            <Change
+              amount={now.people - yearAgo.people}
+              text={Math.abs(now.people - yearAgo.people).toLocaleString('en')}
+            />
+          )}
+        </Kpi>
+        <Kpi name="Outside fair pay" value={fairPay.data?.flagged.length.toLocaleString('en')}>
+          {fairPay.data && <BelowAbove flagged={fairPay.data.flagged} />}
+        </Kpi>
+        <Kpi name="Waiting for a raise" value={noRaise.data?.people.length.toLocaleString('en')}>
+          {noRaise.data && now && now.people > 0 && (
+            <>{percent.format(noRaise.data.people.length / now.people)} of all people</>
+          )}
+        </Kpi>
+      </dl>
+
       <div className="grid gap-4 lg:grid-cols-3">
+        <Answer
+          question="What do we pay in total?"
+          to="/cost"
+          query={history}
+          className="lg:col-span-2"
+          show={(data: CostHistory) => <CostChart history={data} />}
+        />
+        <Answer
+          question="Where does it go?"
+          to="/cost"
+          query={cost}
+          show={(data: Cost) => <CountryBars cost={data} />}
+        />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
         <Answer
           question="Is our pay fair?"
           to="/fair-pay"
           query={fairPay}
-          headline={(data) => countPeople(data.flagged.length)}
-          detail={(data) =>
-            `paid more than ${data.limitPercent}% above or below the middle salary for the same role, level and country. ${countPeople(data.notCompared)} not compared, because their group is too small.`
-          }
-        />
-        <Answer
-          question="What do we pay in total?"
-          to="/cost"
-          query={cost}
-          headline={(data) => formatTotal(data.totalMinor, data.currency)}
-          detail={(data) =>
-            `for all salaries in one year, converted with fixed rates from ${formatDate(data.asOf)}.`
-          }
+          note={(data) => `${countPeople(data.notCompared)} not compared, group too small`}
+          show={(data) => <GapChart data={data} />}
         />
         <Answer
           question="Who has waited too long for a raise?"
           to="/no-raise"
           query={noRaise}
-          headline={(data) => countPeople(data.people.length)}
-          detail={(data) => `without a raise for ${countMonths(data.months)} or more.`}
+          note={() => 'People by months since the last raise'}
+          show={(data) => (
+            <WaitChart waits={data.people.map((p) => p.monthsWaited)} from={data.months} />
+          )}
         />
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        {fairPay.data && fairPay.data.flagged.length > 0 && (
-          <FirstPeople
-            title="Largest pay gaps"
-            description="Compared with the middle salary of their group"
-            to="/fair-pay"
-            all={fairPay.data.flagged}
-            show={(person) => (
-              <>
-                <span className="hidden w-32 sm:block">
-                  <GapStrip
-                    gapPercent={person.gapPercent}
-                    limitPercent={fairPay.data.limitPercent}
-                  />
-                </span>
-                <span className="w-24 text-right font-medium">{formatGap(person.gapPercent)}</span>
-              </>
-            )}
-          />
-        )}
-        {noRaise.data && noRaise.data.people.length > 0 && (
-          <FirstPeople
-            title="Longest without a raise"
-            description="Their salary today, and how long they have waited"
-            to="/no-raise"
-            all={noRaise.data.people}
-            show={(person) => (
-              <>
-                <span className="hidden text-muted-foreground sm:block">
-                  {formatMoney(person.amountMinor, person.currency)}
-                </span>
-                <span className="w-24 text-right font-medium">
-                  {countMonths(person.monthsWaited)}
-                </span>
-              </>
-            )}
-          />
-        )}
-      </div>
-      {cost.data && cost.data.byCountry.length > 0 && <CostByCountry cost={cost.data} />}
     </div>
+  )
+}
+
+function Kpi({ name, value, children }: { name: string; value?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="p-4">
+      <dt className="text-sm text-muted-foreground">{name}</dt>
+      <dd>
+        <span className="block text-2xl font-semibold tracking-tight md:text-3xl">
+          {value ?? <Skeleton className="my-1 h-7 w-24" />}
+        </span>
+        <span className="mt-1 flex min-h-5 flex-wrap items-center gap-x-3 text-sm">{children}</span>
+      </dd>
+    </div>
+  )
+}
+
+/** More cost is not good or bad by itself, so the arrow has no warning colour. */
+function Change({ amount, text }: { amount: number; text: string }) {
+  if (amount === 0) return <>Same as a year ago</>
+  const Icon = amount > 0 ? TrendingUpIcon : TrendingDownIcon
+  return (
+    <span className="flex items-center gap-1.5">
+      <Icon className="size-4 text-primary" aria-label={amount > 0 ? 'Up' : 'Down'} />
+      {text} in a year
+    </span>
+  )
+}
+
+function BelowAbove({ flagged }: { flagged: FairPay['flagged'] }) {
+  const below = flagged.filter(({ gapPercent }) => gapPercent < 0).length
+  return (
+    <>
+      <span className="flex items-center gap-1.5">
+        <span className="size-2.5 rounded-[2px] bg-chart-2" />
+        {below} below
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span className="size-2.5 rounded-[2px] bg-chart-3" />
+        {flagged.length - below} above
+      </span>
+    </>
   )
 }
 
@@ -103,114 +141,60 @@ type AnswerProps<Data> = {
   question: string
   to: string
   query: UseQueryResult<Data>
-  headline: (data: Data) => ReactNode
-  detail: (data: Data) => string
+  show: (data: Data) => ReactNode
+  note?: (data: Data) => string
+  className?: string
 }
 
-/** One card per pay question. The whole card opens the page with the full answer. */
-function Answer<Data>({ question, to, query, headline, detail }: AnswerProps<Data>) {
+/** One pay question with its picture. The title opens the full answer. */
+function Answer<Data>({ question, to, query, show, note, className }: AnswerProps<Data>) {
   const { data, error } = query
   return (
-    <section>
-      <Card className="relative h-full transition-colors focus-within:border-ring hover:bg-muted">
-        <CardHeader>
-          <h2 className="text-sm font-medium">
-            <Link to={to} className="outline-none after:absolute after:inset-0">
+    <section className={className}>
+      <Card className="h-full gap-3">
+        <CardHeader className="flex flex-wrap items-baseline justify-between gap-x-4">
+          <h2 className="font-semibold">
+            <Link to={to} className="group flex items-center gap-1.5 hover:text-primary">
               {question}
+              <ArrowRightIcon
+                className="size-4 text-primary transition-transform group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
             </Link>
           </h2>
-          {data && <CardTitle className="text-3xl font-semibold">{headline(data)}</CardTitle>}
+          {data && note && <p className="text-xs text-muted-foreground">{note(data)}</p>}
         </CardHeader>
-        <CardContent className="text-muted-foreground">
+        <CardContent>
           <ErrorMessage error={error} />
-          {!data && !error && <Spinner aria-label="Loading" />}
-          {data && detail(data)}
+          {!data && !error && <Skeleton className="h-44 w-full" />}
+          {data && show(data)}
         </CardContent>
       </Card>
     </section>
   )
 }
 
-type FirstPeopleProps<Person> = {
-  title: string
-  description: string
-  to: string
-  all: Person[]
-  show: (person: Person) => ReactNode
-}
-
-function FirstPeople<Person extends PaidPerson>(props: FirstPeopleProps<Person>) {
-  const { title, description, to, all, show } = props
-  const countries = useLists().data?.countries
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ul className="divide-y">
-          {all.slice(0, FIRST).map((person) => (
-            <li key={person.id} className="flex items-center gap-4 py-2.5">
-              <div className="min-w-0 flex-1">
-                <Link
-                  to={`/employees/${person.id}`}
-                  className="font-medium text-primary hover:underline"
-                >
-                  {person.name}
-                </Link>
-                <p className="truncate text-sm text-muted-foreground">
-                  {person.level} {person.role},{' '}
-                  {countries?.find(({ code }) => code === person.countryCode)?.name}
-                </p>
-              </div>
-              {show(person)}
-            </li>
-          ))}
-        </ul>
-      </CardContent>
-      <CardFooter>
-        <Link
-          to={to}
-          className="flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-        >
-          See all {countPeople(all.length)}
-          <ArrowRightIcon className="size-4" aria-hidden="true" />
-        </Link>
-      </CardFooter>
-    </Card>
-  )
-}
-
-function CostByCountry({ cost }: { cost: Cost }) {
+function CountryBars({ cost }: { cost: Cost }) {
   const largest = cost.byCountry[0]?.totalMinor ?? 0
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Cost by country</CardTitle>
-        <CardDescription>All salaries for one year, in {cost.currency}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ul className="space-y-3">
-          {cost.byCountry.map(({ name, people, totalMinor }) => (
-            <li
-              key={name}
-              className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[9rem_1fr_10rem]"
-            >
+    <>
+      <ul className="space-y-2.5">
+        {cost.byCountry.map(({ name, totalMinor }) => (
+          <li key={name} className="text-sm">
+            <span className="flex justify-between">
               <span>{name}</span>
+              <span className="font-medium">{formatShort(totalMinor, cost.currency)}</span>
+            </span>
+            <span className="mt-1 block h-2 rounded-full bg-secondary" aria-hidden="true">
               <span
-                className="order-last col-span-2 h-3 rounded-r-sm bg-primary sm:order-none sm:col-span-1"
+                className="block h-full rounded-full bg-chart-1"
                 style={{ width: `${(totalMinor / largest) * 100}%` }}
-                aria-hidden="true"
               />
-              <span className="text-right">
-                <span className="font-medium">{formatTotal(totalMinor, cost.currency)}</span>
-                <span className="block text-xs text-muted-foreground">{countPeople(people)}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </CardContent>
-    </Card>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-muted-foreground">Fixed rates from {formatDate(cost.asOf)}</p>
+    </>
   )
 }

@@ -67,6 +67,11 @@ export type Cost = {
   byDepartment: CostRow[]
 }
 
+export type CostHistory = {
+  currency: string
+  months: { date: string; people: number; totalMinor: number }[]
+}
+
 export type NoRaise = { months: number; people: (PaidPerson & { monthsWaited: number })[] }
 
 export type Settings = {
@@ -119,6 +124,7 @@ export const api = {
     call<Employee>('POST', `/salary-entries/${entryId}/correction`, fix),
   fairPay: () => call<FairPay>('GET', '/insights/fair-pay'),
   cost: () => call<Cost>('GET', '/insights/cost'),
+  costHistory: () => call<CostHistory>('GET', '/insights/cost-history'),
   noRaise: () => call<NoRaise>('GET', '/insights/no-raise'),
   changeSettings: (changes: Partial<Settings>) => call<Settings>('PATCH', '/settings', changes),
 }

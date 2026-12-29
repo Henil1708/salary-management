@@ -33,6 +33,12 @@ const cost = {
   ],
   byDepartment: [{ name: 'Engineering', people: 18, totalMinor: 900_000_00 }],
 }
+const months = Array.from({ length: 25 }, (_, index) => ({
+  date: `${2024 + Math.floor((index + 11) / 12)}-${String(((index + 11) % 12) + 1).padStart(2, '0')}-28`,
+  people: 12 + index,
+  totalMinor: (600_000 + index * 12_500) * 100,
+}))
+const costHistory = { currency: 'USD', months }
 const noRaise = { months: 18, people: [{ ...meera, monthsWaited: 30 }] }
 
 const row = async (name: string) =>
@@ -157,23 +163,62 @@ test('a refused setting shows the reason', async () => {
   expect(await screen.findByText('Too many months')).toBeTruthy()
 })
 
-test('the overview answers the three questions and links to each page', async () => {
+const overview: Record<string, Answer> = {
+  ...lists,
+  'GET /api/insights/fair-pay': { body: fairPay },
+  'GET /api/insights/cost': { body: cost },
+  'GET /api/insights/cost-history': { body: costHistory },
+  'GET /api/insights/no-raise': { body: noRaise },
+}
+const kpi = async (name: string) => plain((await screen.findByText(name)).parentElement)
+
+test('the overview shows the key numbers, and the change in one year', async () => {
+  openApp('/', overview)
+  await screen.findByText(/within 20%/)
+
+  expect(await kpi('Yearly cost')).toBe('Yearly costUSD 900K20% in a year')
+  expect(await kpi('People')).toBe('People3612 in a year')
+  expect(await kpi('Outside fair pay')).toBe('Outside fair pay11 below0 above')
+  expect(await kpi('Waiting for a raise')).toBe('Waiting for a raise12.8% of all people')
+})
+
+test('the overview says when the cost went down', async () => {
+  const lower = months.map((month, index) => (index === 24 ? { ...month, totalMinor: 1 } : month))
   openApp('/', {
-    ...lists,
-    'GET /api/insights/fair-pay': { body: fairPay },
-    'GET /api/insights/cost': { body: cost },
-    'GET /api/insights/no-raise': { body: noRaise },
+    ...overview,
+    'GET /api/insights/cost-history': { body: { currency: 'USD', months: lower } },
   })
 
-  const answer = async (name: string) =>
-    plain((await screen.findByRole('link', { name })).closest('section'))
+  expect(await screen.findByLabelText('Down')).toBeTruthy()
+})
+
+test('every picture on the overview opens the full answer', async () => {
+  openApp('/', overview)
   await screen.findByText(/28 Dec 2026/)
-  expect(await answer('Is our pay fair?')).toContain('1 person')
-  expect(await answer('What do we pay in total?')).toContain('USD 900,000')
-  expect(await answer('Who has waited too long for a raise?')).toContain('1 person')
-  expect(screen.getByRole('link', { name: 'Is our pay fair?' }).getAttribute('href')).toBe(
-    '/fair-pay',
-  )
+
+  const target = (name: string) => screen.getByRole('link', { name }).getAttribute('href')
+  expect(target('Is our pay fair?')).toBe('/fair-pay')
+  expect(target('What do we pay in total?')).toBe('/cost')
+  expect(target('Who has waited too long for a raise?')).toBe('/no-raise')
+})
+
+test('the pictures say the same in words, for people who cannot see them', async () => {
+  openApp('/', overview)
+
+  expect(
+    await screen.findByRole('img', {
+      name: /USD.600K in Dec 2024, USD.900K in Dec 2026/,
+    }),
+  ).toBeTruthy()
+  expect(await screen.findByRole('img', { name: /30 to 32 months: 1 person/ })).toBeTruthy()
+})
+
+test('a block in the fair pay picture opens that person', async () => {
+  openApp('/', overview)
+
+  const block = await screen.findByTitle('Meera Kulkarni, 40% below')
+  expect(block.getAttribute('href')).toBe('/employees/1')
+  expect(screen.getByText('9,905')).toBeTruthy()
 })
 
 test('one answer that fails does not hide the others', async () => {
@@ -181,6 +226,7 @@ test('one answer that fails does not hide the others', async () => {
     ...lists,
     'GET /api/insights/fair-pay': { status: 500, body: { error: 'Something went wrong.' } },
     'GET /api/insights/cost': { body: cost },
+    'GET /api/insights/cost-history': { body: costHistory },
     'GET /api/insights/no-raise': { body: noRaise },
   })
 
@@ -188,12 +234,13 @@ test('one answer that fails does not hide the others', async () => {
   expect(await screen.findByText(/28 Dec 2026/)).toBeTruthy()
 })
 
-test('when the session ends during three calls, login still says so', async () => {
+test('when the session ends during four calls, login still says so', async () => {
   const ended: Answer = { status: 401, body: { error: 'Please log in.' } }
   openApp('/', {
     ...lists,
     'GET /api/insights/fair-pay': ended,
     'GET /api/insights/cost': ended,
+    'GET /api/insights/cost-history': ended,
     'GET /api/insights/no-raise': ended,
   })
 
@@ -313,13 +360,11 @@ test('a limit of one month is written as one month', async () => {
 
 test('the overview uses the limit from the settings', async () => {
   openApp('/', {
-    ...lists,
+    ...overview,
     'GET /api/insights/fair-pay': { body: { ...fairPay, limitPercent: 35 } },
-    'GET /api/insights/cost': { body: cost },
-    'GET /api/insights/no-raise': { body: noRaise },
   })
 
-  expect(await screen.findByText(/more than 35% above/)).toBeTruthy()
+  expect(await screen.findByText('within 35%')).toBeTruthy()
 })
 
 test('a failed refresh keeps the answer on the page', async () => {

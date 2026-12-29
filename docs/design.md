@@ -114,12 +114,13 @@ Every route except login and health needs a login. Errors have one shape: `{ "er
 | `POST /api/employees/:id/raises`                   | Record a raise                                             |
 | `POST /api/salary-entries/:id/correction`          | Correct an entry's amount or date, or cancel a raise       |
 | `GET /api/insights/fair-pay`, `/cost`, `/no-raise` | The three answers                                          |
+| `GET /api/insights/cost-history`                   | The yearly cost in each of the last 24 months              |
 | `GET /api/settings`, `PATCH /api/settings`         | Limits and totals currency                                 |
 
 ## Screens
 
 1. **Login**
-2. **Overview**: one card per pay question, each linking to its page
+2. **Overview**: four key numbers, and one chart per pay question, each linking to its page
 3. **Employees**: search, filters, table, add
 4. **Employee**: details, salary history, record a raise, correct an entry, set the leaving date
 5. **Fair pay**: the limit, the list with each gap, and how many people were not compared

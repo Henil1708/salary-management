@@ -388,11 +388,14 @@ filters floods.
 **Context.** The app worked and was online, but Henil wanted a better design before sending it.
 
 **Decision.** Rebuild the pages with shadcn/ui, based on its `dashboard-01`: a menu at the side,
-cards for the three pay questions, and the first five people who need a look. Only the pages change.
-The rules, the API and the database stay as they are.
+key numbers at the top, and a chart for each pay question. The rules and the database
+stay as they are. The API got one new answer: the cost over the last 24 months.
+
+**Second version.** Henil rejected the first overview: it looked made by AI, with a lot of text and
+few visuals. Now it shows four key numbers and four charts, and almost no sentences.
 
 **Why this dashboard (Claude).** HR sees the answers and the people behind them on one screen.
-Dragging rows, sample documents and the time chart were left out, because HR does not need them.
+Dragging rows and sample documents were left out, because HR does not need them.
 
 **Cost we accept.** All pages are rebuilt. The code of the shadcn components is now in our
 repository, so we update it ourselves.
