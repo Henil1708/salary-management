@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test } from 'vitest'
+import { expect, onTestFinished, test, vi } from 'vitest'
 import { type Answer, LISTS, openApp } from './app.tsx'
 
 const lists: Record<string, Answer> = { 'GET /api/lists': { body: LISTS } }
@@ -380,4 +380,97 @@ test('a failed refresh keeps the answer on the page', async () => {
 
   expect(await screen.findByText('Something went wrong.')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Meera Kulkarni' })).toBeTruthy()
+})
+
+const block = (name: string) =>
+  document.querySelector<HTMLElement>(`a[title^="${name}"]`) as HTMLElement
+const leftOf = (name: string) => Number.parseFloat(block(name).parentElement?.style.left ?? '')
+
+test('the fair pay picture puts low pay left and high pay right, in two colours', async () => {
+  const ravi = { ...meera, id: 2, name: 'Ravi Rao', medianMinor: 100, gapPercent: 25 }
+  openApp('/fair-pay', {
+    ...lists,
+    'GET /api/insights/fair-pay': {
+      body: { ...fairPay, flagged: [...fairPay.flagged, ravi] },
+    },
+  })
+  await row('Ravi Rao')
+
+  expect(leftOf('Meera Kulkarni')).toBeLessThan(50)
+  expect(leftOf('Ravi Rao')).toBeGreaterThan(50)
+  expect(block('Meera Kulkarni').className).toContain('bg-chart-2')
+  expect(block('Ravi Rao').className).toContain('bg-chart-3')
+})
+
+test.each([1, 5, 20, 100])(
+  'with a limit of %i, nobody is drawn inside it',
+  async (limitPercent) => {
+    const near = { ...meera, name: 'Near Limit', gapPercent: limitPercent + 0.1 }
+    const far = { ...meera, id: 2, name: 'Far Away', gapPercent: 480 }
+    openApp('/fair-pay', {
+      ...lists,
+      'GET /api/insights/fair-pay': { body: { ...fairPay, limitPercent, flagged: [near, far] } },
+    })
+    await row('Near Limit')
+
+    const band = screen.getByTestId('fair-band')
+    const bandEnd = 100 - Number.parseFloat(band.style.right)
+    expect(leftOf('Near Limit')).toBeGreaterThanOrEqual(bandEnd - 0.001)
+    expect(leftOf('Far Away')).toBeGreaterThanOrEqual(bandEnd - 0.001)
+    expect(leftOf('Far Away')).toBeLessThan(100)
+  },
+)
+
+test('the last bar holds everyone who waited longest', async () => {
+  const people = [18, 38, 39, 70].map((monthsWaited, id) => ({ ...meera, id, monthsWaited }))
+  openApp('/no-raise', {
+    ...lists,
+    'GET /api/insights/no-raise': { body: { months: 18, people } },
+  })
+
+  const chart = await screen.findByRole('img', { name: /18 to 20 months: 1 person/ })
+  expect(chart.getAttribute('aria-label')).toContain('36 to 38 months: 1 person')
+  expect(chart.getAttribute('aria-label')).toContain('39 months or more: 2 people')
+})
+
+test('a key number that failed says so', async () => {
+  const failed = { status: 500, body: { error: 'Something went wrong.' } }
+  openApp('/', {
+    ...lists,
+    'GET /api/insights/cost-history': failed,
+    'GET /api/insights/cost': { body: cost },
+    'GET /api/insights/fair-pay': { body: fairPay },
+    'GET /api/insights/no-raise': { body: noRaise },
+  })
+
+  // The yearly cost and the number of people come from the same call.
+  expect(await screen.findAllByText('Not available')).toHaveLength(2)
+})
+
+test('the keyboard shortcut of shadcn does not hide the menu', async () => {
+  openApp('/no-raise', { ...lists, 'GET /api/insights/no-raise': { body: noRaise } })
+  await row('Meera Kulkarni')
+
+  await userEvent.keyboard('{Control>}b{/Control}')
+
+  expect(document.querySelector('[data-slot="sidebar"]')?.getAttribute('data-state')).toBe(
+    'expanded',
+  )
+})
+
+test('on a phone, the menu closes after a choice', async () => {
+  vi.stubGlobal('innerWidth', 390)
+  onTestFinished(() => void vi.stubGlobal('innerWidth', 1024))
+  openApp('/no-raise', {
+    ...lists,
+    'GET /api/insights/no-raise': { body: noRaise },
+    'GET /api/insights/fair-pay': { body: fairPay },
+  })
+  await row('Meera Kulkarni')
+  await userEvent.click(screen.getByRole('button', { name: 'Open the menu' }))
+
+  await userEvent.click(await screen.findByRole('link', { name: 'Fair pay' }))
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(await screen.findByRole('heading', { name: 'Fair pay' })).toBeTruthy()
 })

@@ -30,6 +30,7 @@ export function Overview() {
       <dl className="grid grid-cols-2 overflow-hidden rounded-xl border lg:grid-cols-4 lg:divide-x [&>div]:max-lg:nth-[-n+2]:border-b [&>div]:max-lg:odd:border-r">
         <Kpi
           name="Yearly cost"
+          failed={history.isError}
           value={now && history.data && formatShort(now.totalMinor, history.data.currency)}
         >
           {now && yearAgo && yearAgo.totalMinor > 0 && (
@@ -39,7 +40,7 @@ export function Overview() {
             />
           )}
         </Kpi>
-        <Kpi name="People" value={now?.people.toLocaleString('en')}>
+        <Kpi name="People" failed={history.isError} value={now?.people.toLocaleString('en')}>
           {now && yearAgo && (
             <Change
               amount={now.people - yearAgo.people}
@@ -47,10 +48,18 @@ export function Overview() {
             />
           )}
         </Kpi>
-        <Kpi name="Outside fair pay" value={fairPay.data?.flagged.length.toLocaleString('en')}>
+        <Kpi
+          name="Outside fair pay"
+          failed={fairPay.isError}
+          value={fairPay.data?.flagged.length.toLocaleString('en')}
+        >
           {fairPay.data && <BelowAbove flagged={fairPay.data.flagged} />}
         </Kpi>
-        <Kpi name="Waiting for a raise" value={noRaise.data?.people.length.toLocaleString('en')}>
+        <Kpi
+          name="Waiting for a raise"
+          failed={noRaise.isError}
+          value={noRaise.data?.people.length.toLocaleString('en')}
+        >
           {noRaise.data && now && now.people > 0 && (
             <>{percent.format(noRaise.data.people.length / now.people)} of all people</>
           )}
@@ -95,13 +104,20 @@ export function Overview() {
   )
 }
 
-function Kpi({ name, value, children }: { name: string; value?: ReactNode; children: ReactNode }) {
+type KpiProps = { name: string; value?: ReactNode; failed: boolean; children: ReactNode }
+
+function Kpi({ name, value, failed, children }: KpiProps) {
+  const waiting = failed ? (
+    <span className="text-base font-normal text-muted-foreground">Not available</span>
+  ) : (
+    <Skeleton className="my-1 h-7 w-24" />
+  )
   return (
     <div className="p-4">
       <dt className="text-sm text-muted-foreground">{name}</dt>
       <dd>
         <span className="block text-2xl font-semibold tracking-tight md:text-3xl">
-          {value ?? <Skeleton className="my-1 h-7 w-24" />}
+          {value ?? waiting}
         </span>
         <span className="mt-1 flex min-h-5 flex-wrap items-center gap-x-3 text-sm">{children}</span>
       </dd>

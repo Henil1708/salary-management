@@ -17,7 +17,11 @@ export function CostChart({ history: { months, currency } }: { history: CostHist
       role="img"
       aria-label={`Yearly cost: ${formatShort(first.totalMinor, currency)} in ${formatMonth(first.date)}, ${formatShort(last.totalMinor, currency)} in ${formatMonth(last.date)}`}
     >
-      <AreaChart data={months} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+      <AreaChart
+        accessibilityLayer={false}
+        data={months}
+        margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+      >
         <defs>
           <linearGradient id="cost-fill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.35} />

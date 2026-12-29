@@ -10,7 +10,8 @@ export function SalaryChart({ employee }: { employee: Employee }) {
   const end = leftOn && leftOn < today ? leftOn : today
   const steps = history.filter(({ effectiveOn }) => effectiveOn <= end)
   const last = steps.at(-1)
-  if (!last) return null
+  // Someone who joined today has no line yet.
+  if (!last || steps[0]?.effectiveOn === end) return null
   const points = [...steps, { ...last, effectiveOn: end }].map(({ effectiveOn, amountMinor }) => ({
     time: Date.parse(effectiveOn),
     amountMinor,
@@ -23,7 +24,11 @@ export function SalaryChart({ employee }: { employee: Employee }) {
       role="img"
       aria-label={`Salary over time: ${steps.map((step) => `${formatMoney(step.amountMinor, step.currency)} from ${formatDate(step.effectiveOn)}`).join(', ')}`}
     >
-      <AreaChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+      <AreaChart
+        accessibilityLayer={false}
+        data={points}
+        margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+      >
         <CartesianGrid vertical={false} />
         <XAxis
           dataKey="time"

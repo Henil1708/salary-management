@@ -47,13 +47,18 @@ export function Employees() {
     }, options)
   }
   // Waits until HR stops typing, so not every letter is a request.
+  // The timer uses the newest address, so a filter chosen in between is kept.
+  const newestChange = useRef(change)
+  useEffect(() => {
+    newestChange.current = change
+  })
   const waiting = useRef<number>(undefined)
   useEffect(() => () => clearTimeout(waiting.current), [])
   function search(value: string) {
     clearTimeout(waiting.current)
     waiting.current = window.setTimeout(() => {
       lastSearch.current = value
-      change('search', value, { replace: true })
+      newestChange.current('search', value, { replace: true })
     }, 300)
   }
 

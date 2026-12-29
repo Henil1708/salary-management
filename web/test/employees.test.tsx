@@ -554,3 +554,55 @@ test('the salary chart stops today, and does not show a planned raise', async ()
     'Salary over time: INR 30,00,000 from 1 Jan 2024, INR 33,00,000 from 1 Jan 2025',
   )
 })
+
+test('a filter chosen right after typing keeps both', async () => {
+  const none = { body: { total: 0, rows: [] } }
+  const { fetch } = openApp('/employees', {
+    'GET /api/lists': { body: LISTS },
+    'GET /api/employees': none,
+    'GET /api/employees?country=IN': none,
+    'GET /api/employees?search=rao': none,
+    'GET /api/employees?country=IN&search=rao': none,
+  })
+  await userEvent.type(await screen.findByLabelText('Search by name'), 'rao')
+  await userEvent.selectOptions(screen.getByLabelText('Country'), 'IN')
+
+  await waitFor(() =>
+    expect(fetch.mock.calls.map(([url]) => url)).toContain('/api/employees?country=IN&search=rao'),
+  )
+  expect(screen.getByLabelText<HTMLSelectElement>('Country').value).toBe('IN')
+})
+
+test('two sends at the same moment save one raise', async () => {
+  const { fetch } = openAsha(
+    {},
+    { 'POST /api/employees/7/raises': { status: 500, body: { error: 'Something went wrong.' } } },
+  )
+  await userEvent.click(await screen.findByRole('button', { name: 'Record a raise' }))
+  await fillSalary('3500000', '2026-07-01', 'Yearly review')
+  const form = screen.getByRole('dialog').querySelector('form') as HTMLFormElement
+  const posts = () => fetch.mock.calls.filter((call) => call[1]?.method === 'POST').length
+
+  fireEvent.submit(form)
+  fireEvent.submit(form)
+  expect(await screen.findByText('Something went wrong.')).toBeTruthy()
+  expect(posts()).toBe(1)
+
+  // After an error, HR can try again.
+  fireEvent.submit(form)
+  await waitFor(() => expect(posts()).toBe(2))
+})
+
+test('the salary chart of someone who left stops at the last day', async () => {
+  openAsha({ leftOn: '2024-12-31' })
+
+  const chart = await screen.findByRole('img', { name: /^Salary over time/ })
+  expect(chart.getAttribute('aria-label')).not.toContain('1 Jan 2025')
+})
+
+test('someone who joined today has no empty chart', async () => {
+  openAsha({ today: '2024-01-01', history: [start] })
+
+  await screen.findByTestId('current-salary')
+  expect(screen.queryByRole('img', { name: /^Salary over time/ })).toBeNull()
+})

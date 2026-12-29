@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ErrorMessage } from './ErrorMessage.tsx'
@@ -20,12 +20,21 @@ export function FormModal(props: Props) {
   const [opener] = useState(() => document.activeElement)
   useEffect(() => () => (opener as HTMLElement | null)?.focus(), [opener])
 
+  // "saving" arrives a moment later, so a second send at once needs its own stop.
+  const sent = useRef(false)
+  useEffect(() => {
+    if (!saving || error) sent.current = false
+  }, [saving, error])
+
   const close = () => {
     if (!saving) onClose()
   }
   return (
     <Dialog open onOpenChange={close}>
-      <DialogContent aria-describedby={undefined}>
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+      >
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold">{title}</DialogTitle>
         </DialogHeader>
@@ -33,7 +42,9 @@ export function FormModal(props: Props) {
           className="grid gap-4"
           onSubmit={(event) => {
             event.preventDefault()
-            if (!saving) onSubmit()
+            if (saving || sent.current) return
+            sent.current = true
+            onSubmit()
           }}
         >
           {children}

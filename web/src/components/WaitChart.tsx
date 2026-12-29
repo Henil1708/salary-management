@@ -23,7 +23,12 @@ export function WaitChart({ waits, from }: { waits: number[]; from: number }) {
       role="img"
       aria-label={bars.map(({ months, people }) => `${months}: ${countPeople(people)}`).join(', ')}
     >
-      <BarChart data={bars} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barCategoryGap={4}>
+      <BarChart
+        accessibilityLayer={false}
+        data={bars}
+        margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+        barCategoryGap={4}
+      >
         <CartesianGrid vertical={false} />
         <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
         <YAxis width={32} tickCount={4} allowDecimals={false} tickLine={false} axisLine={false} />

@@ -122,10 +122,10 @@ Every route except login and health needs a login. Errors have one shape: `{ "er
 1. **Login**
 2. **Overview**: four key numbers, and one chart per pay question, each linking to its page
 3. **Employees**: search, filters, table, add
-4. **Employee**: details, salary history, record a raise, correct an entry, set the leaving date
-5. **Fair pay**: the limit, the list with each gap, and how many people were not compared
-6. **Total cost**: currency switch, bars by country and by department
-7. **No raise**: the number of months, and who has waited longest
+4. **Employee**: details, a chart of the salary over time, salary history, record a raise, correct an entry, set the leaving date
+5. **Fair pay**: the limit, a picture of everyone outside it, the list with each gap, and how many people were not compared
+6. **Total cost**: currency switch, the cost over two years, bars by country and by department
+7. **No raise**: the number of months, a chart of how long people waited, and who has waited longest
 
 ## Login and safety
 

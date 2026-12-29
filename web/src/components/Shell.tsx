@@ -68,7 +68,8 @@ export function Shell() {
   }
   return (
     <TooltipProvider>
-      <SidebarProvider>
+      {/* Always open on a computer. Otherwise Ctrl+B hides it, with no button to bring it back. */}
+      <SidebarProvider open onOpenChange={() => {}}>
         <MainMenu />
         <SidebarInset className="min-w-0">
           <header className="flex h-12 items-center border-b px-4 md:hidden">
@@ -111,7 +112,7 @@ function MainMenu() {
         <nav aria-label="Main menu">
           {MENU.map(({ title, links }) => (
             <SidebarGroup key={title}>
-              <SidebarGroupLabel>{title}</SidebarGroupLabel>
+              <SidebarGroupLabel className="text-muted-foreground">{title}</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {links.map(({ to, name, icon: Icon }) => {
