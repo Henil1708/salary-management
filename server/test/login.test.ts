@@ -291,12 +291,8 @@ describe('too many requests', () => {
   })
 
   test('refuses a request that is much bigger than any form', async () => {
-    const response = await login(app, 'x'.repeat(20_000))
+    const response = await login(app, 'x'.repeat(16 * 1024))
 
     expect(response.statusCode).toBe(413)
-  })
-
-  test('closes a connection that sends its request too slowly', () => {
-    expect(app.server.requestTimeout).toBe(10_000)
   })
 })

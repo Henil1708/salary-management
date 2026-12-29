@@ -357,8 +357,8 @@ counted together. So a stranger who keeps trying could also keep the HR manager 
 the login had a limit.
 
 **Decision.** One login can send 120 requests a minute, all logins together 600. The API refuses
-requests over 16 KB, and requests that take longer than 10 seconds to arrive. The app can use one
-processor core at most. Claude chose the numbers.
+requests over 16 KB, and requests that take longer than 10 seconds to arrive. At most 5,000
+connections are open at once. The API can use one processor core at most. Claude chose the numbers.
 
 **Why (Henil).** The app goes public, and someone could attack the home computer with many requests
 or take the data out.
@@ -370,7 +370,9 @@ or take the data out.
 | Only limit the login | Less code. Everything else already needs a login |
 
 **Cost we accept.** The limits do not stop a very large flood, because it arrives before the app can
-refuse it. They only slow down a person who knows the password and copies the data. The data is invented.
+refuse it. They hardly slow down a person who knows the password and copies the data, because the
+"no raise" page can list everyone in one request. Such a person can also use up the 600 requests and
+block HR. The data is invented.
 
 **What would change this.** Real salaries, or real attacks. Then a paid server behind a service that
 filters floods.

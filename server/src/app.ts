@@ -5,11 +5,24 @@ import { type AuthOptions, addAuth } from './routes/auth.ts'
 import { addEmployeeRoutes } from './routes/employees.ts'
 import { addInsightRoutes } from './routes/insights.ts'
 
-type AppOptions = AuthOptions & { db: Database; logger?: boolean }
+type AppOptions = AuthOptions & { db: Database; logger?: boolean; maxRequestMs?: number }
 
 /** Builds the API without opening a port, so tests can call it directly. */
-export function buildApp({ db, logger = false, ...auth }: AppOptions): FastifyInstance {
-  const app = Fastify({ logger, bodyLimit: 16 * 1024, requestTimeout: 10_000 })
+export function buildApp({
+  db,
+  logger = false,
+  maxRequestMs = 10_000,
+  ...auth
+}: AppOptions): FastifyInstance {
+  const app = Fastify({
+    logger,
+    bodyLimit: 16 * 1024,
+    requestTimeout: maxRequestMs,
+    // Without these two, Node gives a slow body 60 seconds and looks only every 30 seconds.
+    http: { headersTimeout: maxRequestMs, connectionsCheckingInterval: maxRequestMs / 10 },
+  })
+  // Each open connection needs memory. 16,000 of them fill the 512 MB that the container gets.
+  app.server.maxConnections = 5_000
 
   // Salaries must not stay in a browser or in Vercel's cache.
   app.addHook('onRequest', async (_request, reply) => {
