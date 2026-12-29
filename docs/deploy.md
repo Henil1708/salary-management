@@ -55,4 +55,5 @@ The copies are on the same disk as the database. They help after a mistake, not 
 ## Known limits
 
 - The server is a computer at home. When it is off, the app is off. The video shows the app too.
-- The example data can be made again with `npm run seed -- --reset`, but this deletes every change.
+- The example data can be made again, but this deletes every change. On the server:
+  `sudo docker exec salary-api-1 node server/scripts/seed.ts --reset`
