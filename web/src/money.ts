@@ -24,3 +24,21 @@ export const toMajor = (amountMinor: number, currency: string) =>
 /** For totals of millions, where cents do not help anyone. */
 export const formatTotal = (amountMinor: number, currency: string) =>
   formatMoney(toMinor(Math.round(toMajor(amountMinor, currency)), currency), currency)
+
+const CRORE = 10_000_000
+
+/** Short, for charts: USD 580.1M or INR 5,412.3 Cr. The exact amount is one click or hover away. */
+export function formatShort(amountMinor: number, currency: string): string {
+  const amount = toMajor(amountMinor, currency)
+  // The browser would write 5,412 crore as "5.4KCr".
+  const inCrore = currency === 'INR' && amount >= CRORE
+  const text = new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', {
+    style: 'currency',
+    currency,
+    currencyDisplay: 'code',
+    notation: inCrore ? 'standard' : 'compact',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  }).format(inCrore ? amount / CRORE : amount)
+  return inCrore ? `${text}\u00a0Cr` : text
+}

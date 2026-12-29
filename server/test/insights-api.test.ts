@@ -2,6 +2,7 @@ import type { FastifyInstance, InjectOptions } from 'fastify'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { openDb } from '../src/store/db.ts'
 import { createEmployee, type NewEmployee, updateEmployee } from '../src/store/employees.ts'
+import { addEntry } from '../src/store/salary-entries.ts'
 import { login, testApp } from './app.ts'
 
 let app: FastifyInstance
@@ -78,6 +79,58 @@ test('total cost follows the currency HR saved, and names the countries', async 
   })
 })
 
+test('cost history shows what was really paid in each of the last 24 months', async () => {
+  const asha = add({ joinedOn: '2025-01-01' })
+  addEntry(database, {
+    employeeId: asha,
+    kind: 'raise',
+    amountMinor: 120_000_00,
+    effectiveOn: '2026-01-01',
+    reason: 'Yearly review',
+    correctsId: null,
+  })
+  const left = add({ joinedOn: '2024-01-01', amountMinor: 50_000_00 })
+  updateEmployee(database, left, { leftOn: '2025-06-15' })
+  const joinsLater = add({ joinedOn: '2026-07-01' })
+
+  const { currency, months } = (await call('GET', '/api/insights/cost-history')).body
+  const on = (date: string) => months.find((month: { date: string }) => month.date === date)
+
+  expect(currency).toBe('USD')
+  expect(joinsLater).toBeGreaterThan(0)
+  expect(months).toHaveLength(25)
+  expect(months[0]).toEqual({ date: '2024-06-15', people: 1, totalMinor: 50_000_00 })
+  expect(on('2025-01-15')).toMatchObject({ people: 2, totalMinor: 150_000_00 })
+  // The last day still counts, the day after does not.
+  expect(on('2025-06-15')).toMatchObject({ people: 2, totalMinor: 150_000_00 })
+  expect(on('2025-07-15')).toMatchObject({ people: 1, totalMinor: 100_000_00 })
+  expect(on('2025-12-15')).toMatchObject({ people: 1, totalMinor: 100_000_00 })
+  expect(months.at(-1)).toEqual({ date: '2026-06-15', people: 1, totalMinor: 120_000_00 })
+})
+
+test('cost history uses corrected salaries, and ends with the total cost of today', async () => {
+  const id = add({ joinedOn: '2025-01-01', amountMinor: 900_000_00 })
+  const start = database.prepare('SELECT id FROM salary_entries WHERE employee_id = ?').pluck()
+  addEntry(database, {
+    employeeId: id,
+    kind: 'correction',
+    amountMinor: 90_000_00,
+    effectiveOn: '2025-03-01',
+    reason: 'Typing mistake',
+    correctsId: start.get(id) as number,
+  })
+  add({ countryCode: 'JP', amountMinor: 1_625_700 })
+  await call('PATCH', '/api/settings', { totalsCurrency: 'INR' })
+
+  const { currency, months } = (await call('GET', '/api/insights/cost-history')).body
+  const cost = (await call('GET', '/api/insights/cost')).body
+
+  expect(currency).toBe('INR')
+  expect(months.find((month: { date: string }) => month.date === '2025-02-15').people).toBe(0)
+  expect(months.find((month: { date: string }) => month.date === '2025-03-15').people).toBe(1)
+  expect(months.at(-1).totalMinor).toBe(cost.totalMinor)
+})
+
 test('no raise follows the number of months HR saved', async () => {
   add({ name: 'Waiting', joinedOn: '2025-06-15' })
 
@@ -133,6 +186,7 @@ test.each([
   ['GET', '/api/insights/fair-pay'],
   ['GET', '/api/insights/cost'],
   ['GET', '/api/insights/no-raise'],
+  ['GET', '/api/insights/cost-history'],
   ['GET', '/api/settings'],
   ['PATCH', '/api/settings'],
 ] as const)('%s %s needs a login', async (method, url) => {

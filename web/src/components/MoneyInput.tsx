@@ -1,7 +1,9 @@
-import { NumberInput } from '@mantine/core'
+import { NumericFormat } from 'react-number-format'
+import { Input } from '@/components/ui/input'
 import { decimalsOf } from '../money.ts'
+import { Field } from './Field.tsx'
 
-/** Text while someone is still typing, such as "62500." */
+/** The typed number without commas, such as "62500.5". */
 export type TypedAmount = number | string
 
 type Props = {
@@ -14,21 +16,26 @@ type Props = {
 export function MoneyInput({ label, currency, value, onChange }: Props) {
   const problem = value === '' ? '' : problemWith(Number(value), currency)
   return (
-    <NumberInput
-      // The browser does not send the form while there is a problem.
-      ref={(input) => input?.setCustomValidity(problem)}
-      error={problem}
-      label={`${label} in ${currency}`}
-      required
-      hideControls
-      allowNegative={false}
-      decimalScale={2}
-      allowedDecimalSeparators={['.']}
-      thousandSeparator=","
-      thousandsGroupStyle={currency === 'INR' ? 'lakh' : 'thousand'}
-      value={value}
-      onChange={onChange}
-    />
+    <Field label={`${label} in ${currency}`} required problem={problem}>
+      {(control) => (
+        <NumericFormat
+          {...control}
+          customInput={Input}
+          // The browser does not send the form while there is a problem.
+          getInputRef={(input: HTMLInputElement | null) => input?.setCustomValidity(problem)}
+          inputMode="decimal"
+          autoComplete="off"
+          allowNegative={false}
+          decimalScale={2}
+          allowedDecimalSeparators={['.']}
+          thousandSeparator=","
+          thousandsGroupStyle={currency === 'INR' ? 'lakh' : 'thousand'}
+          valueIsNumericString
+          value={String(value)}
+          onValueChange={(typed) => onChange(typed.value)}
+        />
+      )}
+    </Field>
   )
 }
 

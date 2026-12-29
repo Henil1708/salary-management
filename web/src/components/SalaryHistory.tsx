@@ -1,4 +1,13 @@
-import { Badge, Button, Group, Table, Text } from '@mantine/core'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import type { Employee, HistoryItem } from '../api.ts'
 import { formatDate } from '../dates.ts'
 import { formatMoney } from '../money.ts'
@@ -16,81 +25,77 @@ export function SalaryHistory({ employee, onCorrect, onCancel }: Props) {
     before: employee.history[index - 1]?.amountMinor,
   }))
   return (
-    <Table.ScrollContainer minWidth={700}>
-      <Table className="ledger">
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>From</Table.Th>
-            <Table.Th ta="right">Salary per year</Table.Th>
-            <Table.Th ta="right">Change</Table.Th>
-            <Table.Th>Reason</Table.Th>
-            <Table.Th>
-              <span className="hidden-label">Actions</span>
-            </Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
+    <div className="overflow-hidden rounded-xl border">
+      <Table className="min-w-[700px]">
+        <TableHeader className="bg-muted">
+          <TableRow>
+            <TableHead className="pl-4">From</TableHead>
+            <TableHead className="text-right">Salary per year</TableHead>
+            <TableHead className="text-right">Change</TableHead>
+            <TableHead className="pl-8">Reason</TableHead>
+            <TableHead>
+              <span className="sr-only">Actions</span>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {steps.reverse().map(({ entry, before }) => {
             const date = formatDate(entry.effectiveOn)
             const unchanged = before === entry.amountMinor
             const cancelled = unchanged && entry.replaced.length > 0
             return (
-              <Table.Tr key={entry.entryId}>
-                <Table.Td>
+              <TableRow key={entry.entryId}>
+                <TableCell className="py-3 pl-4 align-top">
                   <StartDate entry={entry} employee={employee} />
-                </Table.Td>
-                <Table.Td ta="right">{formatMoney(entry.amountMinor, entry.currency)}</Table.Td>
-                <Table.Td ta="right">
+                </TableCell>
+                <TableCell className="py-3 text-right align-top font-medium">
+                  {formatMoney(entry.amountMinor, entry.currency)}
+                </TableCell>
+                <TableCell className="py-3 text-right align-top">
                   {before !== undefined && !cancelled && changeInPercent(before, entry.amountMinor)}
-                </Table.Td>
-                <Table.Td>
-                  <Group gap="xs">
+                </TableCell>
+                <TableCell className="py-3 pl-8 align-top whitespace-normal">
+                  <span className="flex items-center gap-2">
                     <span>{entry.reason}</span>
-                    {cancelled && (
-                      <Badge color="gray" tt="none">
-                        Cancelled
-                      </Badge>
-                    )}
-                  </Group>
+                    {cancelled && <Badge variant="outline">Cancelled</Badge>}
+                  </span>
                   {entry.lowerThanBefore && (
-                    <Text size="sm" c="red.9">
+                    <span className="block font-medium text-destructive">
                       Lower than the salary before it. Please check.
-                    </Text>
+                    </span>
                   )}
                   {entry.replaced.map((old) => (
-                    <Text key={old.id} size="sm">
+                    <span key={old.id} className="block text-muted-foreground">
                       {`Before the correction: ${formatMoney(old.amountMinor, old.currency)} from ${formatDate(old.effectiveOn)} (${old.reason})`}
-                    </Text>
+                    </span>
                   ))}
-                </Table.Td>
-                <Table.Td>
-                  <Group gap="xs" justify="flex-end" wrap="nowrap">
+                </TableCell>
+                <TableCell className="space-x-1 py-2 pr-3 text-right align-top">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Correct ${date}`}
+                    onClick={() => onCorrect(entry)}
+                  >
+                    Correct
+                  </Button>
+                  {before !== undefined && !unchanged && (
                     <Button
-                      variant="subtle"
-                      size="compact-sm"
-                      aria-label={`Correct ${date}`}
-                      onClick={() => onCorrect(entry)}
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Cancel raise of ${date}`}
+                      onClick={() => onCancel(entry)}
                     >
-                      Correct
+                      Cancel raise
                     </Button>
-                    {before !== undefined && !unchanged && (
-                      <Button
-                        variant="subtle"
-                        size="compact-sm"
-                        aria-label={`Cancel raise of ${date}`}
-                        onClick={() => onCancel(entry)}
-                      >
-                        Cancel raise
-                      </Button>
-                    )}
-                  </Group>
-                </Table.Td>
-              </Table.Tr>
+                  )}
+                </TableCell>
+              </TableRow>
             )
           })}
-        </Table.Tbody>
+        </TableBody>
       </Table>
-    </Table.ScrollContainer>
+    </div>
   )
 }
 
@@ -107,14 +112,12 @@ function StartDate({ entry, employee }: { entry: HistoryItem; employee: Employee
     return (
       <>
         {date}
-        <Text size="sm">Does not start, because the last day is earlier.</Text>
+        <span className="block whitespace-normal text-muted-foreground">
+          Does not start, because the last day is earlier.
+        </span>
       </>
     )
   }
   if (entry.effectiveOn <= employee.today) return date
-  return (
-    <Text size="sm" fw={650}>
-      Starts on {date}
-    </Text>
-  )
+  return <Badge variant="secondary">Starts on {date}</Badge>
 }

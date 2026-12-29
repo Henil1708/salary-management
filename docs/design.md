@@ -10,7 +10,7 @@ Points marked **(Claude)** are smaller choices made by Claude for Henil to check
 
 ![The browser opens React pages on Vercel. Vercel forwards /api through Tailscale Funnel to a Fastify API on the server, which uses the pay rules and a SQLite file.](images/parts.png)
 
-- **`web/`**: React, Vite and TypeScript, with Mantine as the component library **(Claude)**. Runs on Vercel.
+- **`web/`**: React, Vite and TypeScript, with shadcn/ui components, Tailwind and Recharts **(Henil, decision 15)**. Runs on Vercel.
 - **`server/`**: Fastify and TypeScript, with `better-sqlite3`. Runs in one Docker container on Henil's server.
 - Both are npm workspaces in this repository.
 - Vercel forwards `/api/*` to the server. The browser sees one address, so the login cookie
@@ -114,17 +114,18 @@ Every route except login and health needs a login. Errors have one shape: `{ "er
 | `POST /api/employees/:id/raises`                   | Record a raise                                             |
 | `POST /api/salary-entries/:id/correction`          | Correct an entry's amount or date, or cancel a raise       |
 | `GET /api/insights/fair-pay`, `/cost`, `/no-raise` | The three answers                                          |
+| `GET /api/insights/cost-history`                   | The yearly cost in each of the last 24 months              |
 | `GET /api/settings`, `PATCH /api/settings`         | Limits and totals currency                                 |
 
 ## Screens
 
 1. **Login**
-2. **Overview**: one card per pay question, each linking to its page
+2. **Overview**: four key numbers, and one chart per pay question, each linking to its page
 3. **Employees**: search, filters, table, add
-4. **Employee**: details, salary history, record a raise, correct an entry, set the leaving date
-5. **Fair pay**: the limit, the list with each gap, and how many people were not compared
-6. **Total cost**: currency switch, bars by country and by department
-7. **No raise**: the number of months, and who has waited longest
+4. **Employee**: details, a chart of the salary over time, salary history, record a raise, correct an entry, set the leaving date
+5. **Fair pay**: the limit, a picture of everyone outside it, the list with each gap, and how many people were not compared
+6. **Total cost**: currency switch, the cost over two years, bars by country and by department
+7. **No raise**: the number of months, a chart of how long people waited, and who has waited longest
 
 ## Login and safety
 
