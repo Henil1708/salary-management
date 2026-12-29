@@ -323,3 +323,25 @@ pull request, including the ones we decide not to fix.
 | One review at the end | Faster and cheaper, but mistakes are found late |
 
 **What would change this.** Reviews that stop finding anything useful.
+
+## 13. When a stranger keeps sending wrong passwords
+
+- **Date:** 2026-12-28
+- **Proposed by:** Claude offered accepting the risk, or giving known browsers their own tries, and recommended accepting it
+- **Decided by:** Henil, who went against the recommendation and chose own tries for known browsers
+- **Status:** accepted
+
+**Context.** Login stops for a short time after 10 wrong passwords in a minute. All visitors were
+counted together. So a stranger who keeps trying could also keep the HR manager out.
+
+**Decision.** A browser that logged in before has its own 10 tries. Other visitors share 10.
+
+**Not chosen**
+
+| Option                       | Reason given in the proposal                              |
+| ---------------------------- | --------------------------------------------------------- |
+| Accept the risk, write it down | No extra code, and the damage is small with invented data |
+
+**Cost we accept.** More code and tests in the login. The first login of a new browser can still be blocked.
+
+**What would change this.** More than one user, or a company login (single sign-on).
