@@ -9,6 +9,8 @@ export function openDb(path: string): Database.Database {
   db.pragma('foreign_keys = ON')
   // Without this, REPLACE deletes a row without asking the no-delete trigger.
   db.pragma('recursive_triggers = ON')
+  // The container is read-only, so big changes such as "seed --reset" cannot write temporary files.
+  db.pragma('temp_store = MEMORY')
   // Lets a search for "jose" find "José".
   db.function('fold', { deterministic: true }, (text) =>
     String(text).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(),
