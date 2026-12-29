@@ -54,7 +54,8 @@ see how the company pays people.
 | Gender pay gap                | Important, but a careless version misleads. It needs its own careful design           |
 | Cost of a planned raise       | Planning, not understanding current pay. A good next step                             |
 
-## Waiting for an answer from Incubyte
+## Questions to Incubyte
 
-One user role, base salary only, fixed exchange rates, and no Excel upload.
-We build with these assumptions, and record any change in the decision log.
+On 2026-12-28 Henil asked Incubyte about four points: one user role, base salary only, fixed exchange
+rates, and no Excel upload. There was no answer by the time of submission, so the app is built with
+these assumptions. A different answer would be recorded in the decision log.
