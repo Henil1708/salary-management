@@ -21,6 +21,7 @@ mistakes.
 | Pages and API on the same server | Pages on Vercel | [9](decisions.md) |
 | One fixed currency for totals | HR can switch it, because people think in different currencies | [11](decisions.md) |
 | Accepting that a stranger can block the login | Browsers that logged in before get their own tries | [13](decisions.md) |
+| Limits only on the login | Limits on every page, because the app runs on a home computer | [14](decisions.md) |
 
 ## Instructions that shaped the work
 
