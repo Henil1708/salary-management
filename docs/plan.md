@@ -9,7 +9,7 @@
 **Architecture:** React pages on Vercel forward `/api` to a Fastify server that owns a SQLite file.
 Pay rules are plain functions that get their data and today's date as arguments.
 
-**Stack:** Node 24, TypeScript, Fastify, better-sqlite3, Zod, React, Vite, Mantine, TanStack Query,
+**Stack:** Node 24, TypeScript, Fastify, better-sqlite3, Zod, React, Vite, shadcn/ui, TanStack Query,
 Vitest, Playwright, Biome. npm workspaces: `server` and `web`.
 
 ## Every task follows these rules

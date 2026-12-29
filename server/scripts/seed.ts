@@ -305,10 +305,13 @@ export function seed(db: Database): void {
     const employed = saveDemoPeople(db)
     for (let i = employed; i < EMPLOYED; i++) save(db, randomPerson(random))
     for (let i = 1; i < LEFT; i++) {
-      // The last raise is at least a month ago, so nobody leaves before it.
-      const { employeeId } = save(db, randomPerson(random))
+      const person = randomPerson(random)
+      const gone = random.whole(0, 23)
+      // The last raise is at least a month before leaving, so nobody leaves before it.
+      const monthsAgo = person.monthsAgo.map((months) => months + gone)
+      const { employeeId } = save(db, { ...person, monthsAgo })
       updateEmployee(db, employeeId, {
-        leftOn: `2026-12-${String(random.whole(1, 27)).padStart(2, '0')}`,
+        leftOn: addMonths(`2026-12-${String(random.whole(1, 27)).padStart(2, '0')}`, -gone),
       })
     }
   })()

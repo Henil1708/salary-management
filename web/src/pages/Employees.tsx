@@ -1,23 +1,26 @@
-import {
-  Button,
-  Checkbox,
-  Group,
-  NativeSelect,
-  Pagination,
-  Stack,
-  Table,
-  Text,
-  TextInput,
-  Title,
-} from '@mantine/core'
-import { useDebouncedCallback } from '@mantine/hooks'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { PlusIcon, SearchIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { api } from '../api.ts'
 import { ErrorMessage } from '../components/ErrorMessage.tsx'
+import { Field } from '../components/Field.tsx'
+import { PageTitle } from '../components/Page.tsx'
+import { Pages } from '../components/Pages.tsx'
+import { SelectField } from '../components/SelectField.tsx'
 import { formatDate } from '../dates.ts'
 import { formatMoney } from '../money.ts'
+import { countPeople } from '../numbers.ts'
 import { useLists } from '../queries.ts'
 
 const PAGE_SIZE = 50
@@ -43,10 +46,21 @@ export function Employees() {
       return next
     }, options)
   }
-  const search = useDebouncedCallback((value: string) => {
-    lastSearch.current = value
-    change('search', value, { replace: true })
-  }, 300)
+  // Waits until HR stops typing, so not every letter is a request.
+  // The timer uses the newest address, so a filter chosen in between is kept.
+  const newestChange = useRef(change)
+  useEffect(() => {
+    newestChange.current = change
+  })
+  const waiting = useRef<number>(undefined)
+  useEffect(() => () => clearTimeout(waiting.current), [])
+  function search(value: string) {
+    clearTimeout(waiting.current)
+    waiting.current = window.setTimeout(() => {
+      lastSearch.current = value
+      newestChange.current('search', value, { replace: true })
+    }, 300)
+  }
 
   // Follow the address when something else changed it, such as Back. Do not disturb typing.
   const inAddress = params.get('search') ?? ''
@@ -67,107 +81,143 @@ export function Employees() {
   ] as const
 
   return (
-    <Stack>
-      <Group justify="space-between">
-        <Title order={1}>Employees</Title>
-        <Button component={Link} to="/employees/new">
-          Add employee
+    <div className="space-y-4">
+      <PageTitle title="Employees">
+        <Button asChild>
+          <Link to="/employees/new">
+            <PlusIcon aria-hidden="true" />
+            Add employee
+          </Link>
         </Button>
-      </Group>
+      </PageTitle>
 
-      <Group align="flex-end">
-        <TextInput
-          type="search"
-          label="Search by name"
-          value={typed}
-          onChange={(event) => {
-            setTyped(event.currentTarget.value)
-            search(event.currentTarget.value)
-          }}
-        />
+      <div className="grid grid-cols-2 items-end gap-3 md:grid-cols-4 xl:grid-cols-[1.6fr_1fr_1fr_1fr_1fr]">
+        <Field label="Search by name" className="col-span-2 md:col-span-4 xl:col-span-1">
+          {(control) => (
+            <span className="relative">
+              <SearchIcon
+                className="absolute top-2 left-2.5 size-4 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                {...control}
+                type="search"
+                className="pl-8"
+                value={typed}
+                onChange={(event) => {
+                  setTyped(event.currentTarget.value)
+                  search(event.currentTarget.value)
+                }}
+              />
+            </span>
+          )}
+        </Field>
         {filters.map(([name, label, options]) => (
-          <NativeSelect
+          <SelectField
             key={name}
             label={label}
-            data={[{ value: '', label: 'All' }, ...options]}
+            empty="All"
+            options={options}
             value={params.get(name) ?? ''}
-            onChange={(event) => change(name, event.currentTarget.value)}
+            onChange={(value) => change(name, value)}
           />
         ))}
-        <Checkbox
-          label="Show people who left"
-          pb={8}
-          checked={params.get('showLeft') === 'true'}
-          onChange={(event) => change('showLeft', event.currentTarget.checked ? 'true' : '')}
-        />
-      </Group>
+      </div>
 
       <ErrorMessage error={error} />
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <p aria-live="polite" className="font-medium">
+          {data && countPeople(data.total)}
+        </p>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            className="size-4 accent-primary"
+            checked={params.get('showLeft') === 'true'}
+            onChange={(event) => change('showLeft', event.currentTarget.checked ? 'true' : '')}
+          />
+          Show people who left
+        </label>
+      </div>
       {data && (
         <>
-          <Text aria-live="polite">
-            {data.total === 1 ? '1 person' : `${data.total.toLocaleString('en')} people`}
-          </Text>
           {data.rows.length === 0 ? (
             <EmptyList total={data.total} toFirstPage={() => change('page', '')} />
           ) : (
-            <Table.ScrollContainer minWidth={800}>
-              <Table className="ledger" opacity={isPlaceholderData ? 0.6 : 1}>
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th>Name</Table.Th>
-                    <Table.Th>Role</Table.Th>
-                    <Table.Th>Level</Table.Th>
-                    <Table.Th>Department</Table.Th>
-                    <Table.Th>Country</Table.Th>
-                    <Table.Th ta="right">Salary per year</Table.Th>
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
+            <div
+              className={`overflow-hidden rounded-xl border transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`}
+            >
+              <Table className="min-w-[800px]">
+                <TableHeader className="bg-muted">
+                  <TableRow>
+                    <TableHead className="pl-4">Name</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead>Level</TableHead>
+                    <TableHead>Department</TableHead>
+                    <TableHead>Country</TableHead>
+                    <TableHead className="pr-4 text-right">Salary per year</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {data.rows.map((row) => (
-                    <Table.Tr key={row.id}>
-                      <Table.Td>
-                        <Link to={`/employees/${row.id}`}>{row.name}</Link>
-                        {row.leftOn && <Text size="sm">Last day {formatDate(row.leftOn)}</Text>}
-                      </Table.Td>
-                      <Table.Td>{row.role}</Table.Td>
-                      <Table.Td>{row.level}</Table.Td>
-                      <Table.Td>{row.department}</Table.Td>
-                      <Table.Td>
+                    <TableRow key={row.id}>
+                      <TableCell className="py-2.5 pl-4">
+                        <Link
+                          to={`/employees/${row.id}`}
+                          className="font-medium text-primary hover:underline"
+                        >
+                          {row.name}
+                        </Link>
+                        {row.leftOn && (
+                          <span className="block text-muted-foreground">
+                            Last day {formatDate(row.leftOn)}
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell>{row.role}</TableCell>
+                      <TableCell>{row.level}</TableCell>
+                      <TableCell>{row.department}</TableCell>
+                      <TableCell>
                         {countries.find(({ code }) => code === row.countryCode)?.name}
-                      </Table.Td>
-                      <Table.Td ta="right">
+                      </TableCell>
+                      <TableCell className="pr-4 text-right font-medium">
                         {row.amountMinor !== null && row.currency !== null
                           ? formatMoney(row.amountMinor, row.currency)
                           : 'Not started yet'}
-                      </Table.Td>
-                    </Table.Tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </Table.Tbody>
+                </TableBody>
               </Table>
-            </Table.ScrollContainer>
+            </div>
           )}
-          <Pagination
-            total={Math.ceil(data.total / PAGE_SIZE)}
-            value={Number(params.get('page') ?? 1)}
-            onChange={(page) => change('page', page === 1 ? '' : String(page))}
-            hideWithOnePage
-            getControlProps={(control) => ({ 'aria-label': `${control} page` })}
-          />
+          {data.rows.length > 0 && (
+            <Pages
+              page={Number(params.get('page') ?? 1)}
+              total={data.total}
+              pageSize={PAGE_SIZE}
+              onChange={(page) => change('page', page === 1 ? '' : String(page))}
+            />
+          )}
         </>
       )}
-    </Stack>
+    </div>
   )
 }
 
 function EmptyList({ total, toFirstPage }: { total: number; toFirstPage: () => void }) {
-  if (total === 0) return <Text>Nobody matches this search.</Text>
   return (
-    <Group>
-      <Text>This page is empty.</Text>
-      <Button variant="default" onClick={toFirstPage}>
-        Go to the first page
-      </Button>
-    </Group>
+    <div className="grid justify-items-center gap-3 rounded-xl border border-dashed p-12">
+      {total === 0 ? (
+        <p>Nobody matches this search.</p>
+      ) : (
+        <>
+          <p>This page is empty.</p>
+          <Button variant="outline" onClick={toFirstPage}>
+            Go to the first page
+          </Button>
+        </>
+      )}
+    </div>
   )
 }

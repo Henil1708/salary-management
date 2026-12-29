@@ -1,10 +1,10 @@
-import { Alert } from '@mantine/core'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 
 export function ErrorMessage({ error }: { error: Error | null }) {
   if (!error) return null
   return (
-    <Alert color="red" role="alert">
-      {error.message}
+    <Alert variant="destructive">
+      <AlertDescription>{error.message}</AlertDescription>
     </Alert>
   )
 }

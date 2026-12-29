@@ -40,6 +40,21 @@ test('creates 10,000 people employed today in six countries, and some who left',
   expect(listEmployees(db, { page: 1, showLeft: true }, SEED_DAY).total).toBe(10_200)
 })
 
+test('people left over two years, not all at once, and never before their last raise', () => {
+  const left = db
+    .prepare<[], { id: number; leftOn: string }>(
+      'SELECT id, left_on AS leftOn FROM employees WHERE left_on IS NOT NULL',
+    )
+    .all()
+  const perMonth = Map.groupBy(left, ({ leftOn }) => leftOn.slice(0, 7))
+
+  expect(perMonth.size).toBe(24)
+  expect(Math.max(...[...perMonth.values()].map((people) => people.length))).toBeLessThan(25)
+  for (const { id, leftOn } of left) {
+    expect(leftOn > (buildTimeline(getEntries(db, id)).at(-1)?.effectiveOn ?? '')).toBe(true)
+  }
+})
+
 test('creates the same people and salaries every time', () => {
   const other = openDb(':memory:')
   seed(other)

@@ -9,6 +9,9 @@ export const useFairPay = () =>
 
 export const useCost = () => useQuery({ queryKey: ['insights', 'cost'], queryFn: api.cost })
 
+export const useCostHistory = () =>
+  useQuery({ queryKey: ['insights', 'cost-history'], queryFn: api.costHistory })
+
 export const useNoRaise = () =>
   useQuery({ queryKey: ['insights', 'no-raise'], queryFn: api.noRaise })
 

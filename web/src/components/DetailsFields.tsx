@@ -1,6 +1,7 @@
-import { NativeSelect, TextInput } from '@mantine/core'
 import type { Details } from '../api.ts'
 import { useLists } from '../queries.ts'
+import { SelectField } from './SelectField.tsx'
+import { TextField } from './TextField.tsx'
 
 type Props = { value: Details; onChange: (changes: Partial<Details>) => void }
 
@@ -10,37 +11,38 @@ export function DetailsFields({ value, onChange }: Props) {
   const roles = lists?.rolesByDepartment ?? {}
   return (
     <>
-      <TextInput
+      <TextField
         label="Name"
         required
         maxLength={100}
         value={value.name}
-        onChange={(event) => onChange({ name: event.currentTarget.value })}
+        onChange={(name) => onChange({ name })}
       />
-      <NativeSelect
+      <SelectField
         label="Department"
         required
-        data={withChoose(Object.keys(roles))}
+        empty="Choose"
+        options={Object.keys(roles)}
         value={value.department}
-        onChange={(event) => onChange({ department: event.currentTarget.value, role: '' })}
+        onChange={(department) => onChange({ department, role: '' })}
       />
-      <NativeSelect
+      <SelectField
         label="Role"
         required
+        empty="Choose"
         disabled={!value.department}
-        data={withChoose(roles[value.department] ?? [])}
+        options={roles[value.department] ?? []}
         value={value.role}
-        onChange={(event) => onChange({ role: event.currentTarget.value })}
+        onChange={(role) => onChange({ role })}
       />
-      <NativeSelect
+      <SelectField
         label="Level"
         required
-        data={withChoose(lists?.levels ?? [])}
+        empty="Choose"
+        options={lists?.levels ?? []}
         value={value.level}
-        onChange={(event) => onChange({ level: event.currentTarget.value })}
+        onChange={(level) => onChange({ level })}
       />
     </>
   )
 }
-
-const withChoose = (options: string[]) => [{ value: '', label: 'Choose' }, ...options]
