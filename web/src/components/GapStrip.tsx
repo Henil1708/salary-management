@@ -12,14 +12,16 @@ export function GapStrip({
     `${(Math.max(-edge, Math.min(edge, percent)) / edge) * 50 + 50}%`
 
   return (
-    <span className="gap-strip" aria-hidden="true">
+    <span className="relative block h-5 w-56" aria-hidden="true">
+      <span className="absolute inset-x-0 top-1/2 h-px bg-input" />
       <span
-        className="gap-allowed"
+        className="absolute inset-y-1 rounded-sm bg-chart-5"
         style={{ left: position(-limitPercent), right: position(-limitPercent) }}
       />
-      <span className="gap-middle" />
+      <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-foreground" />
       <span
-        className={gapPercent < 0 ? 'gap-dot below' : 'gap-dot above'}
+        data-testid="gap-dot"
+        className={`absolute top-1/2 size-3.5 -translate-1/2 rounded-full border-2 border-card ${gapPercent < 0 ? 'bg-chart-2' : 'bg-chart-3'}`}
         style={{ left: position(gapPercent) }}
       />
     </span>

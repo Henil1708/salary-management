@@ -1,6 +1,8 @@
-import { Button, Group, Modal, Stack } from '@mantine/core'
 import { type ReactNode, useEffect, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ErrorMessage } from './ErrorMessage.tsx'
+import { SaveButton } from './SaveButton.tsx'
 
 type Props = {
   title: string
@@ -22,32 +24,28 @@ export function FormModal(props: Props) {
     if (!saving) onClose()
   }
   return (
-    <Modal
-      opened
-      onClose={close}
-      title={title}
-      styles={{ title: { fontWeight: 650 } }}
-      closeButtonProps={{ 'aria-label': 'Close' }}
-    >
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (!saving) onSubmit()
-        }}
-      >
-        <Stack>
+    <Dialog open onOpenChange={close}>
+      <DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle className="text-lg font-semibold">{title}</DialogTitle>
+        </DialogHeader>
+        <form
+          className="grid gap-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (!saving) onSubmit()
+          }}
+        >
           {children}
           <ErrorMessage error={error} />
-          <Group justify="flex-end">
-            <Button variant="default" disabled={saving} onClick={close}>
+          <div className="mt-2 flex justify-end gap-2">
+            <Button type="button" variant="outline" disabled={saving} onClick={close}>
               Close
             </Button>
-            <Button type="submit" loading={saving}>
-              {submitLabel}
-            </Button>
-          </Group>
-        </Stack>
-      </form>
-    </Modal>
+            <SaveButton saving={saving}>{submitLabel}</SaveButton>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }

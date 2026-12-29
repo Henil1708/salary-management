@@ -10,7 +10,7 @@ Points marked **(Claude)** are smaller choices made by Claude for Henil to check
 
 ![The browser opens React pages on Vercel. Vercel forwards /api through Tailscale Funnel to a Fastify API on the server, which uses the pay rules and a SQLite file.](images/parts.png)
 
-- **`web/`**: React, Vite and TypeScript, with Mantine as the component library **(Claude)**. Runs on Vercel.
+- **`web/`**: React, Vite and TypeScript, with shadcn/ui components, Tailwind and Recharts **(Henil, decision 15)**. Runs on Vercel.
 - **`server/`**: Fastify and TypeScript, with `better-sqlite3`. Runs in one Docker container on Henil's server.
 - Both are npm workspaces in this repository.
 - Vercel forwards `/api/*` to the server. The browser sees one address, so the login cookie

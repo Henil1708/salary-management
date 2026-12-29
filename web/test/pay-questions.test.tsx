@@ -52,8 +52,7 @@ test('fair pay lists the person, the group and the gap, and who was not compared
   expect(text).toContain('INR 18,00,000')
   expect(text).toContain('INR 30,00,000')
   expect(text).toContain('40% below')
-  const dot = (await row('Meera Kulkarni')).querySelector<HTMLElement>('.gap-dot')
-  expect(dot?.className).toContain('below')
+  const dot = (await row('Meera Kulkarni')).querySelector<HTMLElement>('[data-testid="gap-dot"]')
   expect(Number.parseFloat(dot?.style.left ?? '')).toBeLessThan(50)
   expect(screen.getByText(/94 people were not compared/)).toBeTruthy()
 })
@@ -250,21 +249,24 @@ test('when the session ends during four calls, login still says so', async () =>
 const patched = (fetch: ReturnType<typeof openApp>['fetch']) =>
   fetch.mock.calls.filter((call) => call[1]?.method === 'PATCH').map((call) => call[1]?.body)
 
-test.each(['17.5', '500', '0', '-5'])('a limit of %s is refused, not changed', async (typed) => {
-  const { fetch } = openApp('/fair-pay', {
-    ...lists,
-    'GET /api/insights/fair-pay': { body: fairPay },
-  })
-  const field = await screen.findByLabelText<HTMLInputElement>('Limit in percent')
+test.each(['17.5', '500', '0', '-5', '1e1'])(
+  'a limit of %s is refused, not changed',
+  async (typed) => {
+    const { fetch } = openApp('/fair-pay', {
+      ...lists,
+      'GET /api/insights/fair-pay': { body: fairPay },
+    })
+    const field = await screen.findByLabelText<HTMLInputElement>('Limit in percent')
 
-  await userEvent.clear(field)
-  await userEvent.type(field, typed)
-  await userEvent.click(screen.getByRole('button', { name: 'Save limit' }))
+    await userEvent.clear(field)
+    await userEvent.type(field, typed)
+    await userEvent.click(screen.getByRole('button', { name: 'Save limit' }))
 
-  expect(screen.getByText('Please type a whole number from 1 to 100.')).toBeTruthy()
-  expect(field.value).toBe(typed)
-  expect(patched(fetch)).toEqual([])
-})
+    expect(screen.getByText('Please type a whole number from 1 to 100.')).toBeTruthy()
+    expect(field.value).toBe(typed)
+    expect(patched(fetch)).toEqual([])
+  },
+)
 
 test('the months are saved as months', async () => {
   const { fetch } = openApp('/no-raise', {
@@ -315,7 +317,7 @@ test('departments have their own table, and bars compare with the largest', asyn
   const departments = within(await screen.findByRole('table', { name: 'By department' }))
   expect(plain(departments.getByRole('row', { name: /Engineering/ }))).toMatch(/18.*USD 900,000/)
   const india = screen.getByRole('row', { name: /India/ })
-  expect(india.querySelector<HTMLElement>('.cost-bar')?.style.width).toBe('50%')
+  expect(india.querySelector<HTMLElement>('[data-testid="cost-bar"]')?.style.width).toBe('50%')
 })
 
 test('total cost says when nobody is paid', async () => {

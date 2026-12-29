@@ -544,3 +544,13 @@ test('after a raise, the pay answers never show the old list', async () => {
 
   expect(await screen.findByText('Nobody has waited 18 months or more.')).toBeTruthy()
 })
+
+test('the salary chart stops today, and does not show a planned raise', async () => {
+  const planned = { ...raise, entryId: 3, amountMinor: 400_000_000, effectiveOn: '2027-04-01' }
+  openAsha({ history: [start, raise, planned] })
+
+  const chart = await screen.findByRole('img', { name: /^Salary over time/ })
+  expect(chart.getAttribute('aria-label')?.replace(/\s/g, ' ')).toBe(
+    'Salary over time: INR 30,00,000 from 1 Jan 2024, INR 33,00,000 from 1 Jan 2025',
+  )
+})

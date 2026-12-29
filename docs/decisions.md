@@ -393,6 +393,8 @@ stay as they are. The API got one new answer: the cost over the last 24 months.
 
 **Second version.** Henil rejected the first overview: it looked made by AI, with a lot of text and
 few visuals. Now it shows four key numbers and four charts, and almost no sentences.
+Henil approved this version, so all other pages follow it: the chart first, then the list, and a
+chart of the salary over time on each person's page.
 
 **Why this dashboard (Claude).** HR sees the answers and the people behind them on one screen.
 Dragging rows and sample documents were left out, because HR does not need them.
